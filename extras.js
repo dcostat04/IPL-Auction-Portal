@@ -22,6 +22,7 @@ var MODE_DESC={
 // Mode dropdown change
 $('gameMode').addEventListener('change',function(){
   gameMode=this.value;
+  window._gameMode=gameMode;
   $('modeDesc').textContent=MODE_DESC[gameMode]||'';
   if(API)API.setMode(gameMode);
 });
@@ -324,7 +325,7 @@ window._renderPlayerList=function(){
       '<td class="n">'+p.x+'</td>'+
       '<td class="n">'+API.fmt(p.b)+'</td>'+
       '<td class="n">'+(p.age||'—')+'</td>'+
-      '<td><span class="form-bar"><b style="width:'+(p.f||3)/5*100+'%;background:'+(formColors[p.f||3]||'#9fb3aa')+'"></b></span> '+(FORM[p.f]||'Steady')+'</td>'+
+      '<td class="nw"><span class="form-bar"><b style="width:'+(p.f||3)/5*100+'%;background:'+(formColors[p.f||3]||'#9fb3aa')+'"></b></span> '+(FORM[p.f]||'Steady')+'</td>'+
       '<td class="n">'+est+'</td>'+
       '<td style="font-size:12px">'+(S.setOf[p.i]||'')+'</td>'+
       '<td style="font-size:12px">'+(needing.length?needing.join(', '):'<span class="muted">—</span>')+'</td></tr>';
@@ -406,5 +407,9 @@ $('accStart').addEventListener('click',function(){
   $('room').classList.remove('hide');
   window._resumeAcc(ordered);
 });
+
+// main script runs first, so connect to its API now
+if(window._auctionAPI)window._extrasReady(window._auctionAPI);
+gameMode=$('gameMode').value;window._gameMode=gameMode;
 
 })();

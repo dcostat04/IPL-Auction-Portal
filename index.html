@@ -763,7 +763,7 @@ function advance(){S.lot++;startLot()}
 function startLot(){
   if(S.lot>=S.order.length){
     if(S.round===1&&S.unsold.length){
-      if(!S._accReady){S._accReady=true;if(typeof window._showAccPick==='function'){window._showAccPick(S.unsold);return}};
+      if(!S._accReady){S._accReady=true;if(typeof window._showAccPick==='function'){S.accWait=true;save();window._showAccPick(S.unsold);return}};
       S.round=2;S.order=S.unsold;S.unsold=[];S.lot=0;S.order.forEach(i=>S.setOf[i]='Accelerated round');log('Accelerated round: '+S.order.length+' unsold players return','h')}
     else{S.done=true;save();show();return}
   }
@@ -778,9 +778,9 @@ function simLot(){let g=0;while(g++<400&&aiStep()){}hammer(true)}
 function skipTo(target){
   if(!S||S.done||stampOn)return;
   const from=S.setOf[pl().i],r0=S.round;let n=0,g=0;
-  while(!S.done&&g++<600){const cs=S.setOf[pl().i];if(target?cs===target&&S.round===r0:(cs!==from||S.round!==r0))break;simLot();n++}
+  while(!S.done&&!S.accWait&&g++<600){const cs=S.setOf[pl().i];if(target?cs===target&&S.round===r0:(cs!==from||S.round!==r0))break;simLot();n++}
   log('Skipped '+n+' lot'+(n===1?'':'s')+(target?' to the '+target+' set':' in the '+from+' set')+'; the AI teams bid on them','h');
-  if(!S.done){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}
+  if(!S.done&&!S.accWait){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}
   show();
 }
 function jumpOpts(){
@@ -803,6 +803,7 @@ function show(){
   $('res').classList.toggle('hide',!S||!S.done);
   if(!S)return pickRender();
   if(S.done)return results();
+  if(S.accWait){$('room').classList.add('hide');if(window._showAccPick)window._showAccPick(S.unsold);return}
   render();
 }
 function roleCols(list,tag){
@@ -823,7 +824,7 @@ function pickRender(){
 }
 function chip(t){const T=TEAMS[t];return`<span class="chip" style="background:${T.p};color:${txt(T)}">${T.c}</span>`}
 function render(){
-  if(!S||S.done)return;
+  if(!S||S.done||S.accWait)return;
   const me=S.team,c=cnt(me),p=pl(),cu=S.cur;
   $('myChip').outerHTML=`<span class="chip" id="myChip" style="background:${TEAMS[me].p};color:${txt(TEAMS[me])}">${TEAMS[me].c}</span>`;
   $('myPurse').textContent=fmt(S.purse[me]);$('mySq').textContent=c.n+'/25';$('myOs').textContent=c.os+'/8';
@@ -860,7 +861,7 @@ function squads(){
   $('roles').innerHTML=`<p class="muted" style="grid-column:1/-1;margin:0">${k.n}/25 players, ${k.os}/8 overseas, ${fmt(S.purse[view])} left. Bought players show their price.</p><p style="grid-column:1/-1;margin:0">${needsHtml(S.needs[view])}</p>`+roleCols(S.sq[view],retTag);
 }
 function tick(){
-  if(!S||S.done)return;
+  if(!S||S.done||S.accWait)return;
   const cu=S.cur,f=Math.max(0,Math.min(1,cu.clock/S.clk));
   $('clockB').style.width=f*100+'%';$('clock').classList.toggle('hot',cu.clock<2);
   $('call').textContent=stampOn?'Hammer down':paused?'Paused':cu.clock>2?(cu.lead<0?'Bidding open at base price':'Any advance?'):cu.clock>1?'Going once…':'Going twice…';
@@ -879,7 +880,7 @@ function results(){
 let last=performance.now();
 const loop=setInterval(()=>{
   const now=performance.now(),dt=(now-last)/1000;last=now;
-  if(!S||S.done||paused||stampOn)return;
+  if(!S||S.done||S.accWait||paused||stampOn)return;
   S.cur.clock-=dt*spd();
   if(now>=aiAt)aiStep();
   if(S.cur.clock<=0)hammer(false);else tick();
@@ -914,7 +915,7 @@ function newGameFresh(team){
   S.xi0=TEAMS.map(()=>40);
   view=team;startLot();
 }
-$('resumeBtn').addEventListener('click',()=>{try{S=JSON.parse(localStorage.getItem(KEY));view=S.team;S.cur.clock=S.clk;aiAt=performance.now()+1200;show()}catch(e){}});
+$('resumeBtn').addEventListener('click',()=>{try{S=JSON.parse(localStorage.getItem(KEY));view=S.team;if(S.cur)S.cur.clock=S.clk;aiAt=performance.now()+1200;show()}catch(e){}});
 $('bidBtn').addEventListener('click',()=>{if(!S||stampOn)return;const a=nextBid();if(S.cur.lead!==S.team&&canBid(S.team,a)){bid(S.team);log('You bid '+fmt(a)+' for '+pl().n,'h')}});
 $('simBtn').addEventListener('click',()=>{if(!S||stampOn)return;let g=0;while(g++<400&&aiStep()){}S.cur.clock=0;hammer(false)});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;render()});
@@ -924,8 +925,8 @@ $('plFilter').addEventListener('change',()=>{window._renderPlayerList()});
 $('plSetFilter').addEventListener('change',()=>{window._renderPlayerList()});
 $('plOsOnly').addEventListener('change',()=>{window._renderPlayerList()});
 $('skipBtn').addEventListener('click',()=>skipTo(null));
-$('jump').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(v==='Accelerated round'){const r0=S.round;let g=0;while(!S.done&&S.round===r0&&g++<600)simLot();log('Skipped to the accelerated round; the AI teams bid on the rest','h');if(!S.done){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}show()}else skipTo(v)});
-$('autoBtn').addEventListener('click',()=>{if(!S)return;const b=$('autoBtn');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again: AI buys the rest';setTimeout(()=>{b.dataset.c='';b.textContent='Auto-finish'},3000);return}let g=0;while(!S.done&&g++<600)simLot();show()});
+$('jump').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(v==='Accelerated round'){const r0=S.round;let g=0;while(!S.done&&!S.accWait&&S.round===r0&&g++<600)simLot();log('Skipped to the accelerated round; the AI teams bid on the rest','h');if(!S.done&&!S.accWait){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}show()}else skipTo(v)});
+$('autoBtn').addEventListener('click',()=>{if(!S)return;const b=$('autoBtn');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again: AI buys the rest';setTimeout(()=>{b.dataset.c='';b.textContent='Auto-finish'},3000);return}let g=0;while(!S.done&&!S.accWait&&g++<600)simLot();show()});
 $('board').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=+b.dataset.v;squads()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=+b.dataset.v;squads()});
 $('speed').addEventListener('change',()=>{aiAt=Math.min(aiAt,performance.now()+800)});
@@ -942,7 +943,7 @@ var _resultsCb=null;
 window._auctionAPI={
   TEAMS:TEAMS,P:P,NRET:NRET,
   SK:SK,FORM:FORM,RN:RN,
-  getTeam:function(){return pick},
+  getTeam:function(){return S?S.team:pick},
   getState:function(){return S},
   bestNeed:bestNeed,canBid:canBid,
   fmt:fmt,esc:esc,needLabel:needLabel,
@@ -1000,7 +1001,7 @@ window._auctionAPI={
 var _origResults=results;
 results=function(){_origResults();if(_resultsCb)_resultsCb()};
 window._resumeAcc=function(orderedUnsold){
-  S.round=2;S.order=orderedUnsold;S.unsold=[];S.lot=0;
+  S.accWait=false;S.round=2;S.order=orderedUnsold;S.unsold=[];S.lot=0;
   S.order.forEach(i=>S.setOf[i]='Accelerated round');
   log('Accelerated round: '+S.order.length+' unsold players return','h');
   startLot();show();
