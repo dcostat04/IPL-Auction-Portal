@@ -1,0 +1,265 @@
+// extras.js — mode selection, retention mode, hand cricket
+// Runs AFTER the main script block, so all auction globals (TEAMS, P, S, etc.) exist on window via the block scope.
+// We access them through window._auctionAPI which the main script exposes.
+
+(function(){
+var API; // set when main script calls window._extrasReady(api)
+var gameMode='official';
+var FULL_PURSE=12000;
+var RETENTION_COSTS=[1800,1400,1100,800,600];
+var retSelections={};
+var HC=null;
+
+var $=function(id){return document.getElementById(id)};
+
+// MODE DESCRIPTIONS
+var MODE_DESC={
+  official:'The official 2027 mini auction: 184 players retained, 66 slots and ₹297.95 Cr to spend across 10 teams.',
+  fresh:'All players enter the auction pool. Every franchise starts with the full ₹120 Cr purse and an empty squad. Pure bidding war.',
+  retain:'Each team retains up to 5 players. Retention costs: ₹18 Cr, ₹14 Cr, ₹11 Cr, ₹8 Cr, ₹6 Cr. Remaining purse goes to the auction.'
+};
+
+// Mode dropdown change
+$('gameMode').addEventListener('change',function(){
+  gameMode=this.value;
+  $('modeDesc').textContent=MODE_DESC[gameMode]||'';
+  if(API)API.setMode(gameMode);
+});
+
+// Wait for main script to register
+window._extrasReady=function(api){
+  API=api;
+  API.setMode(gameMode);
+  API.onResults(showCricketBtn);
+};
+
+function showCricketBtn(){
+  // cricket button is already in results HTML
+}
+
+// --- RETENTION PICKER ---
+window._showRetPick=function(){
+  var team=API.getTeam();
+  var TEAMS=API.TEAMS;
+  var P=API.P;
+  retSelections={};
+  $('retH').textContent='Retain players for '+TEAMS[team].n;
+  $('retLead').textContent='Pick up to 5 players. Costs: ₹18 Cr (1st), ₹14 Cr (2nd), ₹11 Cr (3rd), ₹8 Cr (4th), ₹6 Cr (5th). Remaining purse goes to auction.';
+  renderRetGrid(team);
+  $('retPick').classList.remove('hide');
+  $('pick').classList.add('hide');
+};
+
+function renderRetGrid(team){
+  var P=API.P;
+  var players=P.filter(function(p){return p.ret && p.t===team});
+  players.sort(function(a,b){return b.x-a.x});
+  var html='';
+  for(var i=0;i<players.length;i++){
+    var p=players[i];
+    var sel=retSelections[p.i]?'sel':'';
+    html+='<button class="ret-player '+sel+'" data-pi="'+p.i+'"><span class="rp-name">'+p.n+'</span><span class="rp-role">'+p.r+(p.os?' (OS)':'')+'</span><span class="rp-rating">'+p.x+'</span></button>';
+  }
+  $('retGrid').innerHTML=html;
+  var count=Object.keys(retSelections).length;
+  $('retCount').textContent=count+' / 5';
+  var cost=0;for(var j=0;j<count;j++)cost+=RETENTION_COSTS[j];
+  $('retConfirm').textContent='Confirm (cost: ₹'+(cost/100)+' Cr, purse: ₹'+((FULL_PURSE-cost)/100)+' Cr)';
+}
+
+$('retGrid').addEventListener('click',function(e){
+  var btn=e.target.closest('[data-pi]');
+  if(!btn)return;
+  var pi=+btn.getAttribute('data-pi');
+  if(retSelections[pi]){
+    delete retSelections[pi];
+  }else{
+    if(Object.keys(retSelections).length>=5)return;
+    retSelections[pi]=true;
+  }
+  renderRetGrid(API.getTeam());
+});
+
+$('retConfirm').addEventListener('click',function(){
+  var selected=Object.keys(retSelections).map(Number);
+  API.startRetainGame(selected,RETENTION_COSTS,FULL_PURSE);
+  $('retPick').classList.add('hide');
+});
+
+$('retBack').addEventListener('click',function(){
+  $('retPick').classList.add('hide');
+  $('pick').classList.remove('hide');
+});
+
+// --- HAND CRICKET ---
+$('cricketBtn').addEventListener('click',function(){startHandCricket()});
+$('hcBackRes').addEventListener('click',function(){$('hc').classList.add('hide');$('res').classList.remove('hide')});
+$('hcNewMatch').addEventListener('click',function(){HC=null;showOpponentPicker();$('hcNewMatch').classList.add('hide');$('hcBackMenu').classList.add('hide')});
+$('hcBackMenu').addEventListener('click',function(){
+  API.reset();
+  $('hc').classList.add('hide');$('pick').classList.remove('hide');
+  gameMode='official';$('gameMode').value='official';$('modeDesc').textContent=MODE_DESC.official;
+});
+
+function startHandCricket(){
+  $('res').classList.add('hide');
+  $('hc').classList.remove('hide');
+  $('hcBackRes').classList.remove('hide');
+  $('hcBackMenu').classList.remove('hide');
+  HC=null;
+  showOpponentPicker();
+}
+
+function showOpponentPicker(){
+  var TEAMS=API.TEAMS;
+  var team=API.getTeam();
+  $('hcTitle').textContent='Hand cricket';
+  $('hcLead').textContent='Pick an opponent for a 5-over match. You bat first.';
+  var html='<div class="hc-select">';
+  for(var i=0;i<TEAMS.length;i++){
+    if(i===team)continue;
+    var T=TEAMS[i];
+    html+='<button data-opp="'+i+'"><span class="chip" style="background:'+T.p+';color:'+(T.c==='CSK'?'#1a2c6b':'#fff')+'">'+T.c+'</span> '+T.n+'</button>';
+  }
+  html+='</div>';
+  $('hcContent').innerHTML=html;
+  $('hcNewMatch').classList.add('hide');
+}
+
+$('hcContent').addEventListener('click',function(e){
+  var btn=e.target.closest('[data-opp]');
+  if(btn){
+    startMatch(+btn.getAttribute('data-opp'));
+    return;
+  }
+  var num=e.target.closest('[data-num]');
+  if(num && HC && !HC.done){
+    playBall(+num.getAttribute('data-num'));
+  }
+});
+
+function startMatch(opp){
+  var TEAMS=API.TEAMS;
+  var team=API.getTeam();
+  var xi1=API.xi(team);
+  var xi2=API.xi(opp);
+  HC={
+    team:team,opp:opp,
+    batting:team,bowling:opp,
+    inn:1,
+    score:[0,0],wk:[0,0],balls:[0,0],
+    overs:[[],[]],
+    target:null,done:false,result:'',
+    teamXI:xi1,oppXI:xi2,
+    commentary:[]
+  };
+  $('hcNewMatch').classList.remove('hide');
+  renderMatch();
+}
+
+function playBall(pick){
+  if(!HC||HC.done)return;
+  var ai=1+Math.floor(Math.random()*6);
+  var inn=HC.inn-1;
+  HC.balls[inn]++;
+  var comm='';
+  if(pick===ai){
+    HC.wk[inn]++;
+    HC.overs[inn].push('W');
+    comm='You picked '+pick+', opponent picked '+pick+' — OUT!';
+    HC.commentary.unshift(comm);
+    if(HC.inn===1&&HC.wk[0]>=10||HC.balls[0]>=30){
+      HC.inn=2;HC.target=HC.score[0]+1;
+      HC.commentary.unshift('--- End of 1st innings. Target: '+HC.target+' ---');
+    }else if(HC.inn===2){
+      checkResult();
+    }
+  }else{
+    var runs=(HC.inn===1)?pick:ai;
+    HC.score[inn]+=runs;
+    HC.overs[inn].push(runs);
+    comm='You picked '+pick+', opponent picked '+ai+' — '+runs+' run'+(runs>1?'s':'')+'!';
+    HC.commentary.unshift(comm);
+    if(HC.inn===2&&HC.score[1]>=HC.target){
+      checkResult();
+    }
+  }
+  if(HC.balls[inn]>=30 && !HC.done){
+    if(HC.inn===1){
+      HC.inn=2;HC.target=HC.score[0]+1;
+      HC.commentary.unshift('--- End of 1st innings. Target: '+HC.target+' ---');
+    }else{
+      checkResult();
+    }
+  }
+  renderMatch();
+}
+
+function checkResult(){
+  var TEAMS=API.TEAMS;
+  HC.done=true;
+  if(HC.score[1]>=HC.target){
+    HC.result=TEAMS[HC.opp].c+' win by '+(10-HC.wk[1])+' wickets!';
+  }else if(HC.score[0]>HC.score[1]){
+    HC.result=TEAMS[HC.team].c+' win by '+(HC.score[0]-HC.score[1])+' runs!';
+  }else{
+    HC.result='Match tied!';
+  }
+  HC.commentary.unshift(HC.result);
+}
+
+function fmtOvers(b){return Math.floor(b/6)+'.'+(b%6)}
+
+function renderMatch(){
+  if(!HC)return;
+  var TEAMS=API.TEAMS;
+  var team=HC.team,opp=HC.opp;
+  var T1=TEAMS[team],T2=TEAMS[opp];
+  var txt=function(T){return T.c==='CSK'?'#1a2c6b':'#fff'};
+  var html='<div class="hc-match">';
+  html+='<div class="hc-team"><span class="chip" style="background:'+T1.p+';color:'+txt(T1)+'">'+T1.c+'</span><div class="cd">'+T1.c+'</div><div class="sc">'+HC.score[0]+'/'+HC.wk[0]+'</div><div class="muted">('+fmtOvers(HC.balls[0])+' ov)</div></div>';
+  html+='<div class="hc-vs">vs</div>';
+  html+='<div class="hc-team"><span class="chip" style="background:'+T2.p+';color:'+txt(T2)+'">'+T2.c+'</span><div class="cd">'+T2.c+'</div><div class="sc'+(HC.inn===2?' chase':'')+'">'+HC.score[1]+'/'+HC.wk[1]+'</div><div class="muted">('+fmtOvers(HC.balls[1])+' ov)</div></div>';
+  html+='</div>';
+
+  if(HC.target){
+    html+='<div class="hc-info"><b>Target: '+HC.target+'</b> | Need '+(HC.target-HC.score[1])+' from '+(30-HC.balls[1])+' balls</div>';
+  }
+  html+='<div class="hc-info">Innings '+(HC.inn)+' — '+(HC.inn===1?'You bat (pick a number, if opponent matches you\'re out)':'Opponent bats (pick a number to bowl)')+'</div>';
+
+  if(HC.done){
+    html+='<div class="hc-result '+(HC.result.includes(T1.c)?'run':'out')+'">'+HC.result+'</div>';
+  }else{
+    html+='<div class="hc-nums">';
+    for(var i=1;i<=6;i++){
+      html+='<button data-num="'+i+'">'+i+'</button>';
+    }
+    html+='</div>';
+  }
+
+  // ball-by-ball
+  var inn=HC.inn-1;
+  if(HC.overs[inn].length){
+    html+='<div class="hc-overs">';
+    for(var j=0;j<HC.overs[inn].length;j++){
+      var b=HC.overs[inn][j];
+      if(b==='W')html+='<span class="ball w">W</span>';
+      else if(b>0)html+='<span class="ball r">'+b+'</span>';
+      else html+='<span class="ball d">0</span>';
+    }
+    html+='</div>';
+  }
+
+  // commentary
+  if(HC.commentary.length){
+    html+='<div class="hc-commentary">';
+    for(var k=0;k<Math.min(HC.commentary.length,20);k++){
+      html+='<div>'+HC.commentary[k]+'</div>';
+    }
+    html+='</div>';
+  }
+
+  $('hcContent').innerHTML=html;
+}
+
+})();
