@@ -126,6 +126,25 @@ select{background:var(--s2);border:1px solid var(--ln);border-radius:10px;min-he
 .lv-need{font-size:17px}
 .lv-players{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 6px;padding:10px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
 .lv-bowl{text-align:right}
+.phase{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--s2);color:var(--mut);vertical-align:middle}
+.phase.fh{background:#f2b705;color:#1a1a1a;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.wpbar{display:flex;height:10px;border-radius:999px;overflow:hidden;margin:8px 0 2px;border:1px solid var(--ln)}
+.wpbar span{transition:width .4s}
+.wplbl{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.reveal{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0 4px}
+.reveal .hand{display:flex;flex-direction:column;align-items:center;min-width:86px;padding:8px 10px;border-radius:14px;background:var(--s2);border:2px solid var(--go);animation:flipin .35s ease-out}
+.reveal .hand.opp{border-color:var(--bid);animation-delay:.12s;animation-fill-mode:both}
+.reveal .em{font-size:40px;line-height:1.1}
+.reveal b{font-family:"Barlow Condensed";font-size:28px;line-height:1}
+.reveal small{color:var(--mut);font-size:12px}
+.reveal .vsx{font-family:"Barlow Condensed";font-size:26px;font-weight:800;color:var(--mut)}
+@keyframes flipin{from{transform:rotateY(90deg) scale(.7);opacity:0}to{transform:none;opacity:1}}
+#hcContent .lv{position:relative;overflow:hidden}
+.splash{position:absolute;left:50%;top:180px;transform:translate(-50%,-50%);font-family:"Barlow Condensed";font-weight:800;font-size:84px;letter-spacing:.04em;pointer-events:none;animation:splash 1.3s ease-out forwards;text-shadow:0 4px 24px rgba(0,0,0,.35);white-space:nowrap;z-index:5}
+.sp-six{color:#f2b705}.sp-four{color:var(--go)}.sp-out,.sp-hat{color:var(--bid)}.sp-drop,.sp-fh{color:#3fa7ff}.sp-mile{color:#f2b705}
+@keyframes splash{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+.mh{margin-top:12px}
 .lv-banner{font-size:20px;padding:10px 14px;border-radius:10px;background:var(--s2);margin:10px 0}
 .lv-banner.good{background:color-mix(in srgb,var(--go) 20%,transparent)}
 .lv-banner.bad{background:color-mix(in srgb,var(--bid) 22%,transparent)}
@@ -683,6 +702,7 @@ const hash=(a,b)=>{let s=(a*7919+b*104729+13)%2147483647;for(let k=0;k<3;k++)s=s
 const KEY='ipl-auction-2027-v2';
 let S=null,pick=-1,paused=false,aiAt=0,stampOn=false,view=0;
 const retOf=t=>P.filter(p=>p.ret&&p.t===t);
+const kept=e=>e.r!==undefined?!!e.r:!!(P[e.i].ret&&!e.pr);
 
 function sets(){
   const pool=P.slice(NRET);
@@ -733,6 +753,11 @@ function value(t){
     if(roleCount<Math.ceil(roleNeed*0.6))v=p.fp*0.55;
   }
 
+  // --- market inflation: money chasing the players left (keeps purses from going unspent) ---
+  v*=S.infl||1;
+  {const slotsToFill=Math.max(1,(S.tgt||22)-c.n),mine=Math.max(0,S.purse[t]-reserve(c))/slotsToFill,avg=S.avgSlot||mine;
+   v*=Math.max(0.55,Math.min(3,Math.pow(mine/Math.max(1,avg),0.85)))}
+
   // --- form and age adjustments (realistic: teams pay for in-form young players) ---
   if(p.f>=5)v*=1.2;        // red hot form commands a premium
   else if(p.f>=4)v*=1.08;   // in form
@@ -752,7 +777,7 @@ function value(t){
   else if(p.x<65)v*=0.7;
 
   // --- purse management: teams budget across remaining needs ---
-  const pursePerSlot=S.purse[t]/Math.max(1,minSlotsNeeded);
+  const pursePerSlot=S.purse[t]/Math.max(1,minSlotsNeeded)*Math.max(1,Math.min(4,p.fp/Math.max(1,S.avgFp||p.fp)));
   if(key){
     // for a need: willing to spend up to 2x the per-slot average on a high-priority need
     const pri=N[key]?N[key][1]:1;
@@ -794,7 +819,7 @@ function value(t){
   // --- hard caps ---
   const reservePurse=reserve(c)+30*Math.max(0,openNeeds-1);
   v=Math.min(v,S.purse[t]-reservePurse);  // keep enough for remaining minimum squad
-  v=Math.min(v,S.purse[t]*0.55);          // never blow more than 55% of purse on one player
+  v=Math.min(v,S.purse[t]*0.55,3000);     // never more than 55% of purse (or 30 Cr) on one player
   if(urgentNeeds>=2&&!key)v=Math.min(v,S.purse[t]*0.15); // save purse for urgent needs
 
   // --- accelerated round: more willing to pick up bargains ---
@@ -809,7 +834,7 @@ function value(t){
 
   return Math.max(0,v);
 }
-const aiWants=(t,amt)=>t!==S.team&&t!==S.cur.lead&&canBid(t,amt)&&value(t)>=amt;
+const aiWants=(t,amt)=>(t!==S.team||S.autoMe)&&t!==S.cur.lead&&canBid(t,amt)&&value(t)>=amt;
 function bid(t){
   const amt=nextBid();S.cur.price=amt;S.cur.lead=t;S.cur.n++;S.cur.clock=S.clk;
   aiAt=performance.now()+(450+Math.random()*1300)/spd();
@@ -826,13 +851,14 @@ function aiStep(){
 function log(t,c){S.log.unshift({t,c});if(S.log.length>300)S.log.pop()}
 function hammer(quiet){
   const p=pl(),cu=S.cur;
+  if(cu.hd)return;cu.hd=true;
   if(cu.lead>=0){const bn=bestNeed(cu.lead,p);if(bn.key)S.needs[cu.lead][bn.key][0]--;S.sq[cu.lead].push({i:p.i,pr:cu.price});S.purse[cu.lead]-=cu.price;log(p.n+' sold to '+TEAMS[cu.lead].c+' for '+fmt(cu.price),'s')}
   else{if(S.round===1&&S.acc)S.unsold.push(p.i);log(p.n+' unsold at '+fmt(p.b),'u')}
   if(quiet){advance();return}
   stampOn=true;const st=$('stamp');
   st.innerHTML=cu.lead>=0?'<div style="color:var(--go)">SOLD<small>'+esc(TEAMS[cu.lead].n)+' · '+fmt(cu.price)+'</small></div>':'<div class="muted">UNSOLD</div>';
   st.classList.remove('hide');render();
-  setTimeout(()=>{st.classList.add('hide');stampOn=false;advance();render()},1500/spd());
+  setTimeout(()=>{st.classList.add('hide');stampOn=false;if(S&&S.cur===cu&&!S.done)advance();render()},1500/spd());
 }
 function advance(){S.lot++;startLot()}
 function startLot(){
@@ -844,11 +870,25 @@ function startLot(){
   }
   const p=pl();
   if(TEAMS.every((_,t)=>!canBid(t,p.b))){log(p.n+' unsold, no team can bid','u');S.lot++;return startLot()}
+  market();
   S.cur={price:p.b,lead:-1,n:0,clock:S.clk+1.5};
   aiAt=performance.now()+(900+Math.random()*1400)/spd();
   save();
 }
-function simLot(){let g=0;while(g++<400&&aiStep()){}hammer(true)}
+// How much money is left versus how much the remaining (wanted) players are worth
+function market(){
+  const tgt=S.tgt=S.round===2?24:22;
+  let demand=0,cash=0;
+  TEAMS.forEach((_,t)=>{const c=cnt(t),need=Math.max(0,Math.min(25,tgt)-c.n);if(need>0){demand+=need;cash+=Math.max(0,S.purse[t]-reserve(c))}});
+  const rem=S.order.slice(S.lot).concat(S.round===1&&S.acc?S.unsold:[]).map(i=>P[i]).filter(q=>q.fp).sort((a,b)=>b.fp-a.fp);
+  const worth=rem.slice(0,Math.max(1,demand)).reduce((a,q)=>a+q.fp,0);
+  S.infl=demand?Math.max(0.85,Math.min(6,1.5*cash/Math.max(1,worth))):1;
+  S.avgSlot=demand?cash/demand:0;
+  S.avgFp=worth/Math.max(1,Math.min(demand,rem.length));
+}
+function simLot(){if(S.cur.hd){advance();return}let g=0;while(g++<400&&aiStep()){}hammer(true)}
+// Bulk simulations also bid for the user's team, using the same logic as the AI teams
+function autoRun(fn){S.autoMe=true;try{fn()}finally{if(S)S.autoMe=false}}
 // Let the AI teams auction every lot until the named set (or the end of the current one) is reached
 function skipTo(target){
   if(!S||S.done||stampOn)return;
@@ -884,7 +924,7 @@ function show(){
 function roleCols(list,tag){
   return['WK','BAT','AR','BOWL'].map(r=>{const a=list.filter(e=>P[e.i].r===r).sort((x,y)=>P[y.i].x-P[x.i].x);return`<div><h3>${RN[r]}s (${a.length})</h3><ul>${a.map(e=>`<li><span>${esc(P[e.i].n)}${P[e.i].os?' <span class="muted">(os)</span>':''}</span>${tag(e)}</li>`).join('')||'<li class="muted">None</li>'}</ul></div>`}).join('');
 }
-const retTag=e=>{const p=P[e.i];return p.ret?(p.tr?'<span class="rt t">Traded in</span>':'<span class="rt">Retained</span>'):`<span class="rt b nw">${fmt(e.pr)}</span>`};
+const retTag=e=>{const p=P[e.i];return kept(e)?(p.tr&&!e.pr?'<span class="rt t">Traded in</span>':'<span class="rt">Retained'+(e.pr?' '+fmt(e.pr):'')+'</span>'):`<span class="rt b nw">${fmt(e.pr)}</span>`};
 function pickRender(){
   $('tgrid').innerHTML=TEAMS.map((t,i)=>{const r=retOf(i),os=r.filter(p=>p.os).length;return`<button class="tcard${i===pick?' sel':''}" data-t="${i}" style="background:${t.p};color:${txt(t)};--t2:${t.s}"><span class="cd">${t.c}</span><small>${t.n}</small><span class="pm">${fmt(t.m)} · ${25-r.length} slots (${8-os} os)</span></button>`}).join('');
   $('startBtn').disabled=pick<0;$('startBtn').textContent=pick<0?'Choose a team':'Enter the auction as '+TEAMS[pick].c;
@@ -895,7 +935,8 @@ function pickRender(){
   }else{$('pvP').textContent='Each card shows the purse left and the open slots. Select one to see every retained and traded-in player.';$('pvR').innerHTML='';$('pvN').innerHTML=''}
   $('trades').innerHTML=TRADES.map(([n,a,b])=>`<li><b>${esc(n)}</b> <span class="muted">${a?a+' → ':'to '}</span>${b}</li>`).join('');
   let sv=null;try{sv=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-  $('resumeBtn').classList.toggle('hide',!sv||sv.done||sv.v!==3);
+  $('resumeBtn').classList.toggle('hide',!sv||sv.v!==3);
+  if(sv&&sv.v===3)$('resumeBtn').textContent=sv.done?'View last auction results ('+TEAMS[sv.team].c+')':'Resume saved auction ('+TEAMS[sv.team].c+')';
 }
 function chip(t){const T=TEAMS[t];return`<span class="chip" style="background:${T.p};color:${txt(T)}">${T.c}</span>`}
 function render(){
@@ -942,7 +983,7 @@ function tick(){
   $('call').textContent=stampOn?'Hammer down':paused?'Paused':cu.clock>2?(cu.lead<0?'Bidding open at base price':'Any advance?'):cu.clock>1?'Going once…':'Going twice…';
 }
 function results(){
-  const rows=TEAMS.map((T,t)=>{const x=xi(t);const buys=S.sq[t].filter(e=>!P[e.i].ret);const top=buys.slice().sort((a,b)=>b.pr-a.pr)[0];return{t,sc:x.sc,d:x.sc-S.xi0[t],n:S.sq[t].length,b:buys.length,sp:S.purse0[t]-S.purse[t],top}}).sort((a,b)=>b.sc-a.sc);
+  const rows=TEAMS.map((T,t)=>{const x=xi(t);const buys=S.sq[t].filter(e=>!kept(e));const top=buys.slice().sort((a,b)=>b.pr-a.pr)[0];return{t,sc:x.sc,d:x.sc-S.xi0[t],n:S.sq[t].length,b:buys.length,sp:S.purse0[t]-S.purse[t],top}}).sort((a,b)=>b.sc-a.sc);
   const rank=rows.findIndex(r=>r.t===S.team)+1;
   $('resH').textContent=rank===1?'Your squad tops the table':'Your squad finished '+rank+(rank===2?'nd':rank===3?'rd':'th')+' of 10';
   const me=cnt(S.team),mr=rows.find(r=>r.t===S.team);
@@ -968,6 +1009,16 @@ $('startBtn').addEventListener('click',()=>{
   if(mode==='fresh'){newGameFresh(pick);show();return}
   newGame(pick);show();
 });
+// Players who were retained have no auction data: give them a base, an expected price by rating, form and age
+function fillP(p){
+  if(!p.k){var rk={'BAT':'OPEN','BOWL':'PACE','AR':'PAR','WK':'WK'};p.k=rk[p.r]||p.r}
+  if(!p.b||p.b<=0)p.b=200;
+  if(!p.fp)p.fp=Math.round(Math.max(150,Math.pow(Math.max(0,p.x-62)/28,2)*2200)/5)*5;
+  if(!p.age)p.age=28;
+  if(!p.f)p.f=3;
+  if(!p.note)p.note='';
+  if(!p.c)p.c=p.os?'OS':'IND';
+}
 function newGameFresh(team){
   const FULL=12000;
   const pool=P.slice();
@@ -979,18 +1030,14 @@ function newGameFresh(team){
   grp.forEach(([n,a])=>{a.slice().sort(()=>Math.random()-.5).forEach(p=>{
     if(!p.k){var rk={'BAT':'OPEN','BOWL':'PACE','AR':'PAR','WK':'WK'};p.k=rk[p.r]||p.r}
     if(!p.b||p.b<=0)p.b=200;
-    if(!p.fp)p.fp=p.x*8;
-    if(!p.age)p.age=28;
-    if(!p.f)p.f=3;
-    if(!p.note)p.note='';
-    if(!p.c)p.c=p.os?'OS':'IND';
+    fillP(p);
     order.push(p.i);setOf[p.i]=n;
   })});
   S={v:3,team,purse0:TEAMS.map(()=>FULL),purse:TEAMS.map(()=>FULL),sq:TEAMS.map(()=>[]),order,setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:TEAMS.map(T=>JSON.parse(JSON.stringify(NEEDS[T.c])))};
   S.xi0=TEAMS.map(()=>40);
   view=team;startLot();
 }
-$('resumeBtn').addEventListener('click',()=>{try{S=JSON.parse(localStorage.getItem(KEY));view=S.team;if(S.cur)S.cur.clock=S.clk;aiAt=performance.now()+1200;show()}catch(e){}});
+$('resumeBtn').addEventListener('click',()=>{try{if(restore(JSON.parse(localStorage.getItem(KEY)),false)){paused=false;show()}}catch(e){}});
 $('bidBtn').addEventListener('click',()=>{if(!S||stampOn)return;const a=nextBid();if(S.cur.lead!==S.team&&canBid(S.team,a)){bid(S.team);log('You bid '+fmt(a)+' for '+pl().n,'h')}});
 $('simBtn').addEventListener('click',()=>{if(!S||stampOn)return;let g=0;while(g++<400&&aiStep()){}S.cur.clock=0;hammer(false)});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;render()});
@@ -999,19 +1046,33 @@ $('plClose').addEventListener('click',()=>{$('plModal').classList.add('hide')});
 $('plFilter').addEventListener('change',()=>{window._renderPlayerList()});
 $('plSetFilter').addEventListener('change',()=>{window._renderPlayerList()});
 $('plOsOnly').addEventListener('change',()=>{window._renderPlayerList()});
-$('skipBtn').addEventListener('click',()=>skipTo(null));
-$('jump').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(v==='Accelerated round'){const r0=S.round;let g=0;while(!S.done&&!S.accWait&&S.round===r0&&g++<600)simLot();log('Skipped to the accelerated round; the AI teams bid on the rest','h');if(!S.done&&!S.accWait){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}show()}else skipTo(v)});
-$('autoBtn').addEventListener('click',()=>{if(!S)return;const b=$('autoBtn');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again: AI buys the rest';setTimeout(()=>{b.dataset.c='';b.textContent='Auto-finish'},3000);return}let g=0;while(!S.done&&!S.accWait&&g++<600)simLot();show()});
+$('skipBtn').addEventListener('click',()=>autoRun(()=>skipTo(null)));
+$('jump').addEventListener('change',e=>{const v=e.target.value;if(!v)return;autoRun(()=>{if(v==='Accelerated round'){const r0=S.round;let g=0;while(!S.done&&!S.accWait&&S.round===r0&&g++<600)simLot();log('Skipped to the accelerated round; the AI teams bid on the rest','h');if(!S.done&&!S.accWait){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}show()}else skipTo(v)})});
+$('autoBtn').addEventListener('click',()=>{if(!S)return;const b=$('autoBtn');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again: AI buys the rest';setTimeout(()=>{b.dataset.c='';b.textContent='Auto-finish'},3000);return}autoRun(()=>{let g=0;while(!S.done&&!S.accWait&&g++<600)simLot()});show()});
 $('board').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=+b.dataset.v;squads()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=+b.dataset.v;squads()});
 $('speed').addEventListener('change',()=>{aiAt=Math.min(aiAt,performance.now()+800)});
 $('newBtn').addEventListener('click',()=>{S=null;pick=-1;try{localStorage.removeItem(KEY)}catch(e){}show()});
-$('viewBtn').addEventListener('click',()=>{$('resXI').innerHTML=TEAMS.map((T,t)=>`<div><h3>${T.c}</h3><ul>${S.sq[t].filter(e=>!P[e.i].ret).map(e=>`<li><span>${esc(P[e.i].n)}</span><span class="nw">${fmt(e.pr)}</span></li>`).join('')||'<li class="muted">No buys</li>'}</ul></div>`).join('');$('resXI').previousElementSibling.textContent='Auction buys by team'});
-$('copyBtn').addEventListener('click',async()=>{const t=S.team;const s=TEAMS[t].n+' squad for IPL 2027\n'+S.sq[t].map(e=>{const p=P[e.i];return`${p.n} (${RN[p.r]}${p.os?', overseas':''}) ${p.ret?(p.tr?'traded in':'retained'):'bought '+fmt(e.pr)}`}).join('\n')+`\nPurse left: ${fmt(S.purse[t])}`;try{await navigator.clipboard.writeText(s);$('copyMsg').textContent='Copied'}catch(e){$('copyMsg').textContent='Copy was blocked by the browser'}});
+$('viewBtn').addEventListener('click',()=>{$('resXI').innerHTML=TEAMS.map((T,t)=>`<div><h3>${T.c}</h3><ul>${S.sq[t].filter(e=>!kept(e)).map(e=>`<li><span>${esc(P[e.i].n)}</span><span class="nw">${fmt(e.pr)}</span></li>`).join('')||'<li class="muted">No buys</li>'}</ul></div>`).join('');$('resXI').previousElementSibling.textContent='Auction buys by team'});
+$('copyBtn').addEventListener('click',async()=>{const t=S.team;const s=TEAMS[t].n+' squad for IPL 2027\n'+S.sq[t].map(e=>{const p=P[e.i];return`${p.n} (${RN[p.r]}${p.os?', overseas':''}) ${kept(e)?(p.tr&&!e.pr?'traded in':'retained'):'bought '+fmt(e.pr)}`}).join('\n')+`\nPurse left: ${fmt(S.purse[t])}`;try{await navigator.clipboard.writeText(s);$('copyMsg').textContent='Copied'}catch(e){$('copyMsg').textContent='Copy was blocked by the browser'}});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&S&&!S.done&&e.target.tagName!=='SELECT'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('bidBtn').click()}});
 window.claude?.hot?.snapshot?.(()=>({S,view}));
-const start=d=>{if(d&&d.S&&d.S.v===3){S=d.S;view=d.view??S.team;if(!S.done){S.cur.clock=S.clk;aiAt=performance.now()+1200}}show()};
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+// Restore a saved auction (after a refresh the user lands back where they were)
+function restore(sv,pause){
+  if(!sv||sv.v!==3)return false;
+  S=sv;view=S.team;pick=S.team;
+  S.order.concat(S.unsold||[]).forEach(i=>{if(P[i])fillP(P[i])});
+  if(!S.done&&S.cur){S.cur.clock=S.clk+1.5;delete S.cur.hd;aiAt=performance.now()+1500;if(pause)paused=true}
+  return true;
+}
+const start=d=>{
+  let ok=d&&d.S&&restore(d.S,false);
+  if(!ok){let sv=null;try{sv=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}ok=restore(sv,true);if(ok&&!S.done&&!S.accWait)log('Auction restored after reload. Press Resume to carry on.','h')}
+  show();
+  if(window._afterRestore)window._afterRestore();
+};
+const boot=()=>window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else setTimeout(boot,0);
 
 // API for extras.js
 var _resultsCbs=[];
@@ -1026,6 +1087,8 @@ window._auctionAPI={
   onResults:function(fn){_resultsCbs.push(fn)},
   xi:xi,
   reset:function(){S=null;pick=-1;try{localStorage.removeItem(KEY)}catch(e){}},
+  toMenu:function(){S=null;pick=-1;paused=false;show()},
+  simLot:function(){simLot()},value:function(t){return value(t)},
   startRetainGame:function(selected,costs,fullPurse){
     // For the user's team, retain selected players
     // For AI teams, auto-retain their top-rated players (up to 5)
@@ -1041,15 +1104,7 @@ window._auctionAPI={
     });
     var pool=P.filter(function(p){return !kept[p.i]});
     // Give retained players base price info if missing
-    pool.forEach(function(p){
-      if(!p.k){var rk={'BAT':'OPEN','BOWL':'PACE','AR':'PAR','WK':'WK'};p.k=rk[p.r]||p.r}
-      if(!p.b||p.b<=0)p.b=200;
-      if(!p.fp)p.fp=p.x*8;
-      if(!p.age)p.age=28;
-      if(!p.f)p.f=3;
-      if(!p.note)p.note='';
-      if(!p.c)p.c=p.os?'OS':'IND';
-    });
+    pool.forEach(fillP);
     var order=[],setOf={};
     var grp=[['₹2 Cr base',pool.filter(function(p){return p.b>=200})]];
     var cap=pool.filter(function(p){return p.b>30&&p.b<200});
@@ -1063,7 +1118,7 @@ window._auctionAPI={
     var purses=TEAMS.map(function(){return fullPurse});
     retByTeam.forEach(function(arr,t){
       arr.forEach(function(pi,idx){
-        squads[t].push({i:pi,pr:costs[idx]||0});
+        squads[t].push({i:pi,pr:costs[idx]||0,r:1});
         purses[t]-=costs[idx]||0;
       });
     });
@@ -1085,9 +1140,9 @@ Object.defineProperty(window,'_auctionState',{get:function(){return S}});
 if(typeof window._extrasReady==='function')window._extrasReady(window._auctionAPI);
 }
 </script>
-<script src="extras.js?v=202612121824"></script>
-<script src="tournament.js?v=202612121824"></script>
-<script src="tracking.js?v=202612121824"></script>
+<script src="extras.js?v=202612121854"></script>
+<script src="tournament.js?v=202612121854"></script>
+<script src="tracking.js?v=202612121854"></script>
 <script>
 // Wire up tracking to game events
 (function(){
@@ -1130,7 +1185,7 @@ API.onResults(function(){
     for(var t=0;t<TEAMS.length;t++){
       var xr=API.xi(t);
       var sq=window._auctionState?window._auctionState.sq[t]:[];
-      var buys=sq.filter(function(e){return !API.P[e.i].ret});
+      var buys=sq.filter(function(e){return e.r!==undefined?!e.r:!(API.P[e.i].ret&&!e.pr)});
       var top=buys.slice().sort(function(a,b){return b.pr-a.pr})[0];
       var os=sq.filter(function(e){return API.P[e.i].os}).length;
       var purse0=window._auctionState?window._auctionState.purse0[t]:0;

@@ -29,7 +29,7 @@ function storeSquads(){
   var S=API.getState();if(!S||!S.done)return;
   var s=sig(S.sq,S.team),old=loadSquads();
   if(old&&old.sig===s)return;
-  SQ={sig:s,me:S.team,squads:S.sq.map(function(q){return q.map(function(e){return{i:e.i,pr:e.pr}})}),at:Date.now()};
+  SQ={sig:s,me:S.team,squads:S.sq.map(function(q){return q.map(function(e){return e.r!==undefined?{i:e.i,pr:e.pr,r:e.r}:{i:e.i,pr:e.pr}})}),at:Date.now()};
   try{localStorage.setItem(SQKEY,JSON.stringify(SQ))}catch(e){}
   seasonBtn();
 }
@@ -186,14 +186,49 @@ function eligible(inn){
   return e.length?e:L;
 }
 function aiBowler(inn){var e=eligible(inn).slice().sort(byBowl);return e[chance(0.65)?0:Math.min(1,e.length-1)]}
-function ball(inn,bp,wp){
-  var sid=striker(inn),b=batRec(inn,sid),w=bowlRec(inn,inn.bowler);
-  batRec(inn,nonStriker(inn));
-  inn.balls++;b.b++;w.b++;
-  var r={bp:bp,wp:wp,out:bp===wp,runs:0,bat:sid,bowler:inn.bowler,ball:Math.floor((inn.balls-1)/6)+'.'+((inn.balls-1)%6+1)};
-  if(r.out){inn.wk++;w.w++;b.out='b '+short(inn.bowler);inn.over.push('W');if(inn.wk<inn.maxW){inn.st=inn.nx;inn.nx++}}
-  else{r.runs=bp;inn.runs+=bp;b.r+=bp;w.r+=bp;if(bp===4)b.f++;if(bp===6)b.s++;inn.over.push(bp);if(bp%2){var t=inn.st;inn.st=inn.ns;inn.ns=t}}
-  if(inn.balls%6===0){inn.last=inn.bowler;inn.bowler=-1;var t2=inn.st;inn.st=inn.ns;inn.ns=t2;inn.prev=inn.over;inn.over=[]}
+// ---------- one delivery: extras, free hits, drops, dismissal types, hat-tricks, milestones ----------
+var HOW=[['bowled',28],['caught',38],['lbw',18],['caught behind',9],['stumped',4],['run out',3]];
+var DRSP={lbw:0.35,'caught behind':0.3,caught:0.12};
+function pickHow(inn){var r=Math.random()*100,s=0;for(var k=0;k<HOW.length;k++){s+=HOW[k][1];if(r<s)return HOW[k][0]}return'bowled'}
+function outcome(inn,bp,wp){
+  var o={wd:false,nb:false,fh:!!inn.fh,match:bp===wp,out:false,how:null,drop:false};
+  if(!o.fh&&chance(0.012)){o.wd=true;return o}
+  if(chance(0.018))o.nb=true;
+  if(o.match&&!o.nb&&!o.fh){o.how=pickHow(inn);if(o.how==='caught'&&chance(0.08))o.drop=true;else o.out=true}
+  return o;
+}
+function fielder(inn,how){
+  var xi=LU(inn.bowl).xi,wk=xi.filter(function(p){return pl(p).r==='WK'})[0];
+  if((how==='caught behind'||how==='stumped')&&wk!=null)return wk;
+  var f=xi.filter(function(p){return p!==inn.bowler});return f[rnd(f.length)];
+}
+function dismissText(o,inn){
+  var b=short(inn.bowler),f=o.fld!=null?short(o.fld):'';
+  return o.how==='bowled'?'b '+b:o.how==='lbw'?'lbw b '+b:o.how==='caught'?(o.fld===inn.bowler?'c & b '+b:'c '+f+' b '+b):o.how==='caught behind'?'c †'+f+' b '+b:o.how==='stumped'?'st †'+f+' b '+b:'run out ('+f+')';
+}
+function ball(inn,bp,wp,o){
+  o=o||outcome(inn,bp,wp);
+  var sid=striker(inn),b=batRec(inn,sid),w=bowlRec(inn,inn.bowler);batRec(inn,nonStriker(inn));
+  if(!inn.ovr)inn.ovr=[];if(!inn.seq)inn.seq={};inn.ex=inn.ex||0;
+  var oi=Math.floor(inn.balls/6);inn.ovr[oi]=inn.ovr[oi]||0;
+  var r={bp:bp,wp:wp,o:o,out:false,runs:0,bat:sid,bowler:inn.bowler,ball:oi+'.'+(inn.balls%6+1)};
+  if(o.wd){inn.runs++;inn.ex++;w.r++;inn.ovr[oi]++;inn.over.push('wd');return r}
+  if(o.nb){inn.runs++;inn.ex++;w.r++;inn.ovr[oi]++}else{inn.balls++;w.b++}
+  b.b++;
+  if(o.out){
+    if(o.how!=='bowled'&&o.how!=='lbw')o.fld=fielder(inn,o.how);
+    r.out=true;inn.wk++;if(o.how!=='run out'){w.w++;inn.seq[inn.bowler]=(inn.seq[inn.bowler]||0)+1;if(inn.seq[inn.bowler]===3)r.hat=true}
+    b.out=dismissText(o,inn);inn.over.push('W');if(inn.wk<inn.maxW){inn.st=inn.nx;inn.nx++}
+  }else{
+    var runs=o.match?0:bp,prev=b.r;
+    if(o.drop)o.fld=fielder(inn,'caught');
+    r.runs=runs;inn.runs+=runs;b.r+=runs;w.r+=runs;inn.ovr[oi]+=runs;if(runs===4)b.f++;if(runs===6)b.s++;
+    if(prev<50&&b.r>=50)r.mile=b.r>=100?100:50;else if(prev<100&&b.r>=100)r.mile=100;
+    if(!o.nb)inn.seq[inn.bowler]=0;
+    inn.over.push(o.nb?'nb':runs);if(runs%2){var t=inn.st;inn.st=inn.ns;inn.ns=t}
+  }
+  inn.fh=o.nb?true:false;
+  if(!o.nb&&inn.balls%6===0){inn.last=inn.bowler;inn.bowler=-1;var t2=inn.st;inn.st=inn.ns;inn.ns=t2;inn.prev=inn.over;inn.over=[]}
   return r;
 }
 function batWeights(pid){var x=eff(pid);return[1.1,1,0.8,clamp(1+(x-75)/40,0.5,1.6),0.6,clamp(1+(x-75)/30,0.4,1.8)]}
@@ -273,7 +308,7 @@ function afterInnings(m){
   else{var rm=x.runs-y.runs;m.text=TEAMS[m.winner].n+' won by '+rm+' run'+(rm===1?'':'s')}
   return'done';
 }
-function slim(i){return{bat:i.bat,bowl:i.bowl,runs:i.runs,wk:i.wk,balls:i.balls,maxB:i.maxB,maxW:i.maxW,allout:i.wk>=i.maxW,bats:i.bats,bwl:i.bwl,order:LU(i.bat).bat.slice()}}
+function slim(i){return{bat:i.bat,bowl:i.bowl,runs:i.runs,wk:i.wk,balls:i.balls,ovr:i.ovr||[],ex:i.ex||0,maxB:i.maxB,maxW:i.maxW,allout:i.wk>=i.maxW,bats:i.bats,bwl:i.bwl,order:LU(i.bat).bat.slice()}}
 function st(pid,t){return T.stats[pid]||(T.stats[pid]={t:t,m:0,inn:0,r:0,b:0,f:0,s:0,hs:0,no:0,bb:0,rc:0,w:0,bw:0,br:999})}
 function finishMatch(m){
   CM=m;
@@ -411,7 +446,7 @@ function leaders(){
 function renderSquads(){
   var t=sqView<0?T.me:sqView;
   var rows=squad(t).slice().sort(function(a,b){return BR[pl(a.i).r]-BR[pl(b.i).r]||eff(b.i)-eff(a.i)});
-  var paid=function(e){var p=pl(e.i);return e.rep?'Replacement':p.ret&&!e.pr?(p.tr?'Traded in':'Retained'):API.fmt(e.pr||p.b||0)};
+  var paid=function(e){var p=pl(e.i);return e.rep?'Replacement':(e.r!==undefined?e.r:p.ret&&!e.pr)?(p.tr&&!e.pr?'Traded in':'Retained'):API.fmt(e.pr||p.b||0)};
   return '<div class="tabs">'+TEAMS.map(function(X,i){return '<button data-sq="'+i+'" class="'+(i===t?'on':'')+'">'+X.c+(i===T.me?' (you)':'')+'</button>'}).join('')+'</div>'+
     '<div class="panel"><h2>'+esc(TEAMS[t].n)+' squad <span class="muted" style="font-size:16px">'+squad(t).length+' players, '+osCount(squad(t).map(function(e){return e.i}))+' overseas</span></h2><div class="scroll"><table><thead><tr><th>Player</th><th>Role</th><th class="n">Rating</th><th>Form</th><th>Signed for</th><th>Status</th><th class="n">M</th><th class="n">Runs</th><th class="n">Wkts</th></tr></thead><tbody>'+
     rows.map(function(e){var p=pl(e.i),s=T.stats[e.i]||{m:0,r:0,w:0};return '<tr class="'+(out(e.i)?'dim':'')+'"><td><b>'+esc(p.n)+'</b>'+(p.os?' <span class="muted">(os)</span>':'')+'</td><td>'+(API.RN[p.r]||p.r)+'</td><td class="n">'+eff(e.i)+'</td><td>'+formDots(e.i)+'</td><td>'+paid(e)+'</td><td>'+status(e.i)+'</td><td class="n">'+s.m+'</td><td class="n">'+s.r+'</td><td class="n">'+s.w+'</td></tr>'}).join('')+
@@ -460,11 +495,12 @@ function renderCard(f){
       order.map(function(p){var b=i.bats[p];return '<tr><td>'+esc(pl(p).n)+'</td><td class="muted">'+esc(b.out)+'</td><td class="n"><b>'+b.r+'</b></td><td class="n">'+b.b+'</td><td class="n">'+b.f+'</td><td class="n">'+b.s+'</td><td class="n">'+(b.b?(b.r/b.b*100).toFixed(0):'-')+'</td></tr>'}).join('')+
       '</tbody></table></div>'+(dnb.length?'<p class="muted" style="font-size:14px;margin:6px 0">Did not bat: '+dnb.map(short).map(esc).join(', ')+'</p>':'')+
       '<div class="scroll"><table><thead><tr><th>Bowler</th><th class="n">O</th><th class="n">R</th><th class="n">W</th><th class="n">Econ</th></tr></thead><tbody>'+
-      Object.keys(i.bwl).map(function(p){var w=i.bwl[p];return '<tr><td>'+esc(pl(+p).n)+'</td><td class="n">'+ovs(w.b)+'</td><td class="n">'+w.r+'</td><td class="n"><b>'+w.w+'</b></td><td class="n">'+(w.r/(w.b/6)).toFixed(1)+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+      Object.keys(i.bwl).map(function(p){var w=i.bwl[p];return '<tr><td>'+esc(pl(+p).n)+'</td><td class="n">'+ovs(w.b)+'</td><td class="n">'+w.r+'</td><td class="n"><b>'+w.w+'</b></td><td class="n">'+(w.b?(w.r/(w.b/6)).toFixed(1):'-')+'</td></tr>'}).join('')+'</tbody></table></div>'+(i.ex?'<p class="muted" style="font-size:14px;margin:6px 0">Extras: '+i.ex+' (wides and no-balls)</p>':'')+'</div>';
   });
+  if(r.inns.some(function(i){return i.ovr&&i.ovr.length}))h+='<div class="panel" style="margin-top:14px">'+manhattan(r.inns)+'</div>';
   return h+'<div style="margin-top:14px"><button class="go" data-act="back">Back to the season</button></div>';
 }
-function ballChip(b){return b==='W'?'<span class="ball w">W</span>':b===6?'<span class="ball b6">6</span>':b===4?'<span class="ball b4">4</span>':'<span class="ball r">'+b+'</span>'}
+function ballChip(b){return b==='wd'||b==='nb'?'<span class="ball d">'+b+'</span>':b==='W'?'<span class="ball w">W</span>':b===6?'<span class="ball b6">6</span>':b===4?'<span class="ball b4">4</span>':'<span class="ball r">'+b+'</span>'}
 function roleTag(p){var q=pl(p);return (API.RN[q.r]||q.r)+(q.os?' · overseas':'')}
 function renderSelect(m){
   var sel=m.sel,ids=squad(T.me).map(function(e){return e.i});
@@ -499,12 +535,19 @@ function renderImpact(m){
     '<div><h3>Take off</h3><div class="bw-pick">'+outs.map(function(p){return '<button class="'+(s.out===p?'on':'')+'" data-impout="'+p+'"><b>'+esc(pl(p).n)+'</b><span class="muted">'+roleTag(p)+esc(note(p))+'</span></button>'}).join('')+'</div></div></div>'+
     '<div class="nbtns"><button class="go" data-act="impgo" '+(s.inn!=null&&s.out!=null?'':'disabled')+'>Make the substitution</button><button data-act="impcancel">Cancel</button></div>';
 }
+function reveal(m){
+  var v=m.reveal;if(!v)return'';
+  var mine=v.me?v.bp:v.wp,theirs=v.me?v.wp:v.bp;
+  return'<div class="reveal"><div class="hand"><span class="em">'+HANDS[mine]+'</span><b>'+mine+'</b><small>You</small></div><div class="vsx">'+(mine===theirs?'=':'vs')+'</div><div class="hand opp"><span class="em">'+HANDS[theirs]+'</span><b>'+theirs+'</b><small>'+esc(TEAMS[oth(m,T.me)].c)+'</small></div></div>';
+}
 function renderLive(m){
   var f=fxById(m.fx),h='<div class="panel lv"><div class="muted">'+esc(f.label)+(f.stage!=='league'?' · playoffs':'')+'</div><div class="vsrow">'+chip(m.a,1)+'<span class="vs">vs</span>'+chip(m.b,1)+'</div>';
   if(m.phase==='toss')return h+'<p>Call the toss.</p><div class="nbtns"><button class="go" data-act="toss" data-v="Heads">Heads</button><button class="go" data-act="toss" data-v="Tails">Tails</button></div></div>';
   if(m.phase==='choose')return h+'<p>'+esc(m.msg)+' What will you do?</p><div class="nbtns"><button class="go" data-act="choose" data-v="bat">Bat first</button><button class="go2" data-act="choose" data-v="bowl">Bowl first</button></div></div>';
   if(m.phase==='select')return h+renderSelect(m)+'</div>';
   if(m.phase==='impact')return h+renderImpact(m)+'</div>';
+  if(m.phase==='drs'){var di=m.inns[m.cur],dd=m.drs;
+    return h+'<div class="lv-score">'+scoreLine(di,1)+'</div>'+reveal(m)+'<div class="lv-banner bad"><b>Given OUT</b>: '+esc(pl(striker(di)).n)+', '+esc(dd.o.how)+' off '+esc(short(di.bowler))+'.</div><p>You have '+di.rev+' review left this innings. Ball-tracking overturns about '+Math.round(DRSP[dd.o.how]*100)+'% of '+esc(dd.o.how)+' decisions.</p><div class="nbtns"><button class="go" data-act="review">Review (DRS)</button><button data-act="walk">Walk off</button></div></div>';}
   var impBtn=impactAllowed(m)?'<button class="impbtn" data-act="impact">Use Impact Player</button>':'';
   if(m.phase==='info'||m.phase==='break'){
     var nxt=m.inns[m.cur],oppL=m.lu[oth(m,T.me)];
@@ -514,10 +557,12 @@ function renderLive(m){
       (m.log.length&&/Impact/.test(m.log[0])?'<p>'+m.log[0]+'</p>':'')+
       '<div class="nbtns"><button class="go" data-act="cont">Continue</button>'+impBtn+'<button data-act="simlive">Simulate the rest</button></div></div>';
   }
-  var inn=m.inns[m.cur],me=inn.bat===T.me,so=m.cur>1;
-  h+=(so?'<div class="lv-so">Super Over</div>':'')+'<div class="lv-score">'+scoreLine(inn,1)+'</div>';
+  var inn=m.inns[m.cur],me=inn.bat===T.me,so=m.cur>1,ph=so?'':phaseLabel(inn);
+  h+=(so?'<div class="lv-so">Super Over</div>':'')+'<div class="lv-score">'+scoreLine(inn,1)+(ph?' <span class="phase">'+ph+'</span>':'')+(inn.fh?' <span class="phase fh">FREE HIT</span>':'')+'</div>';
+  if(inn.target&&inn.balls>0){var wp=winProb(inn),ch=Math.round(wp*100);h+='<div class="wpbar" title="Win probability"><span style="width:'+ch+'%;background:'+TEAMS[inn.bat].p+'"></span><span style="width:'+(100-ch)+'%;background:'+TEAMS[inn.bowl].p+'"></span></div><div class="wplbl"><span>'+TEAMS[inn.bat].c+' '+ch+'%</span><span class="muted">Win probability</span><span>'+TEAMS[inn.bowl].c+' '+(100-ch)+'%</span></div>'}
+  else if(!inn.target&&inn.balls>=6&&!so){h+='<div class="lv-need muted">Run rate '+(inn.runs/(inn.balls/6)).toFixed(2)+' · projected '+Math.round(inn.runs/inn.balls*inn.maxB)+'</div>'}
   if(inn.target){var need=inn.target-inn.runs,left=inn.maxB-inn.balls;h+='<div class="lv-need">Need <b>'+need+'</b> from <b>'+left+'</b> ball'+(left===1?'':'s')+(left?' · required rate '+(need/(left/6)).toFixed(2):'')+'</div>'}
-  else if(m.cur===0)h+='<div class="lv-need muted">First innings</div>';
+  else if(m.cur===0&&inn.balls<6)h+='<div class="lv-need muted">First innings</div>';
   if(inn.bowler<0&&me)inn.bowler=aiBowler(inn);
   if(inn.bowler<0){
     var e=eligible(inn);
@@ -527,33 +572,87 @@ function renderLive(m){
     h+='<div class="lv-players"><div><b>'+esc(pl(s).n)+'*</b> '+bs.r+' ('+bs.b+')<br><span class="muted">'+esc(pl(n).n)+' '+bn.r+' ('+bn.b+')</span></div><div class="lv-bowl"><span class="muted">Bowling</span><br><b>'+esc(pl(inn.bowler).n)+'</b> '+ovs(bw.b)+'-'+bw.r+'-'+bw.w+'</div></div>';
     var ov=inn.over.length?inn.over:inn.prev;
     h+='<div class="hc-overs">'+(inn.over.length?'<span class="muted" style="margin-right:6px">This over</span>':ov.length?'<span class="muted" style="margin-right:6px">Last over</span>':'')+ov.map(ballChip).join('')+'</div>';
+    h+=reveal(m);
     if(m.msg)h+='<div class="lv-banner '+(m.msgc||'')+'">'+m.msg+'</div>';
+    if(m.splash){h+='<div class="splash sp-'+m.splash+'">'+({six:'SIX!',four:'FOUR!',out:'OUT!',drop:'SAVED!',fh:'FREE HIT',hat:'HAT-TRICK!',mile:'MILESTONE!'}[m.splash])+'</div>';m.splash=null}
     h+='<p class="lv-ask">'+(me?'You are batting. Pick your shot: you score that many unless '+esc(short(inn.bowler))+' picks the same number.':'You are bowling. Pick your delivery: match '+esc(short(s))+'\'s number to take the wicket.')+'</p>';
     h+='<div class="hc-nums">'+[1,2,3,4,5,6].map(function(k){return '<button data-num="'+k+'">'+k+'</button>'}).join('')+'</div>';
   }
-  h+='<div class="nbtns">'+impBtn+'<button data-act="simlive">Simulate the rest of this match</button></div>';
+  h+='<p class="muted" style="text-align:center;font-size:13px;margin:-8px 0 8px">Tip: press keys 1 to 6. Reviews left: '+(inn.rev==null?1:inn.rev)+'</p>';
+  h+='<div class="nbtns">'+impBtn+'<button data-act="simlive">Simulate the rest of this match</button><button data-act="snd">'+(soundOn()?'Sound on':'Sound off')+'</button></div>';
+  if(m.inns.some(function(i){return i.ovr&&i.ovr.length}))h+=manhattan(m.inns.slice(0,2).filter(function(i){return i.ovr&&i.ovr.length}));
   if(m.log.length)h+='<div class="hc-commentary">'+m.log.slice(0,30).map(function(l){return '<div>'+l+'</div>'}).join('')+'</div>';
   return h+'</div>';
 }
 
 // ---------- user actions ----------
+var HANDS=['','☝️','✌️','🤟','🖖','🖐️','👍'];
+var LINES={6:['launched into the stands!','straight back over the bowler\'s head!','into the second tier!','cleared long-on with ease!'],4:['crashing drive through the covers.','pulled hard to the fence.','flicked off the pads for four.','late cut, races away.'],5:['four overthrows on top of the single!'],3:['placed into the deep, they come back for three.'],2:['worked into the gap for two.','driven to long-off, two.'],1:['nudged for a single.','dropped and run.','pushed to mid-on, one.'],0:['defended solidly.','beaten outside off!','dot ball, perfect length.']};
+function line(n){var a=LINES[n]||[''];return a[rnd(a.length)]}
+// ---- sound (WebAudio, no files) ----
+var AC=null;
+function soundOn(){try{return localStorage.getItem('ipl-snd')!=='0'}catch(e){return true}}
+function snd(kind){
+  if(!soundOn())return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var t=AC.currentTime;
+    var seq={six:[523,659,784,1046],four:[523,659,784],out:[330,247,196],good:[660,880],drop:[440,330]}[kind]||[440];
+    seq.forEach(function(fq,k){var o=AC.createOscillator(),g=AC.createGain();o.type=kind==='out'?'sawtooth':'triangle';o.frequency.value=fq;g.gain.setValueAtTime(0.0001,t+k*0.09);g.gain.exponentialRampToValueAtTime(0.12,t+k*0.09+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+k*0.09+0.22);o.connect(g);g.connect(AC.destination);o.start(t+k*0.09);o.stop(t+k*0.09+0.25)});
+  }catch(e){}
+}
+// ---- win probability for the chasing side (quick Monte Carlo) ----
+function winProb(inn){
+  if(!inn.target)return null;
+  var n=160,w=0,base=JSON.stringify(inn);
+  for(var k=0;k<n;k++){var c=JSON.parse(base);simInn(c);w+=c.runs>=c.target?1:c.runs===c.target-1?0.5:0}
+  return w/n;
+}
+function phaseLabel(inn){var o=Math.floor(inn.balls/6),tot=inn.maxB/6;if(tot<2)return'';if(o<Math.max(1,Math.round(tot*0.3)))return'Powerplay';if(o>=tot-Math.max(1,Math.round(tot*0.2)))return'Death overs';return'Middle overs'}
+function manhattan(inns){
+  var mx=1,n=0;inns.forEach(function(i){(i.ovr||[]).forEach(function(v){if(v>mx)mx=v});n=Math.max(n,(i.ovr||[]).length)});
+  if(!n)return'';
+  var W=Math.max(160,n*30),H=110,bw=Math.min(12,(W-20)/n/inns.length-2);
+  var bars=inns.map(function(i,k){var col=TEAMS[i.bat].p;return(i.ovr||[]).map(function(v,o){var h=v/mx*(H-26),x=10+(o+0.5)*(W-20)/n-inns.length*(bw+2)/2+k*(bw+2);return'<rect x="'+x.toFixed(1)+'" y="'+(H-14-h).toFixed(1)+'" width="'+Math.max(2,bw).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+col+'" stroke="'+TEAMS[i.bat].s+'" stroke-width=".6"><title>'+TEAMS[i.bat].c+' over '+(o+1)+': '+v+'</title></rect>'}).join('')}).join('');
+  var lbl='';for(var o=0;o<n;o++)if(n<=12||o%2===0)lbl+='<text x="'+(10+(o+0.5)*(W-20)/n).toFixed(1)+'" y="'+(H-2)+'" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">'+(o+1)+'</text>';
+  return'<div class="mh"><div class="muted" style="font-size:13px">Runs per over '+inns.map(function(i){return chip(i.bat)}).join(' ')+'</div><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:'+W+'px">'+bars+lbl+'</svg></div>';
+}
 function playNum(k){
-  var m=T.live,inn=m.inns[m.cur];if(inn.bowler<0)return;
+  var m=T.live,inn=m.inns[m.cur];if(inn.bowler<0||m.phase!=='play')return;
   var me=inn.bat===T.me,bp,wp;
   if(me){bp=k;wp=aiBowlPick(inn);remember('bat',k)}else{wp=k;bp=aiBatPick(inn);remember('bowl',k)}
-  var r=ball(inn,bp,wp),bn=esc(short(r.bat)),wn=esc(short(r.bowler));
-  var picks=me?'You '+bp+' · '+wn+' '+wp:bn+' '+bp+' · You '+wp;
-  var what=r.out?'<b>OUT!</b> '+bn+' b '+wn:r.runs===6?'<b>SIX!</b>':r.runs===4?'<b>FOUR!</b>':r.runs+' run'+(r.runs===1?'':'s');
-  m.lastOut=r.out;
-  m.msg=picks+' → '+what;m.msgc=r.out?(me?'bad':'good'):(r.runs>=4?(me?'good':'bad'):'');
-  m.log.unshift(r.ball+' '+wn+' to '+bn+': '+picks+' → '+what);
+  var o=outcome(inn,bp,wp),note='';
+  if(inn.rev==null)inn.rev=1;
+  if(o.out&&DRSP[o.how]!=null&&inn.rev>0){
+    if(me){m.drs={bp:bp,wp:wp,o:o};m.phase='drs';m.reveal={bp:bp,wp:wp,me:me};m.msg=null;save();render();return}
+    if(eff(striker(inn))>=74&&chance(0.55)){inn.rev--;if(chance(DRSP[o.how])){o.out=false;o.ovt=true;note=esc(TEAMS[inn.bat].c)+' reviewed: NOT OUT, decision overturned!'}else note=esc(TEAMS[inn.bat].c)+' reviewed: decision stands, review lost.'}
+  }
+  deliver(m,inn,bp,wp,o,me,note);
+}
+function deliver(m,inn,bp,wp,o,me,note){
+  var r=ball(inn,bp,wp,o),bn=esc(short(r.bat)),wn=esc(short(r.bowler));
+  var picks=o.wd?'':(me?'You '+bp+' · '+wn+' '+wp:bn+' '+bp+' · You '+wp);
+  var what,sp=null,good=me;
+  if(o.wd){what='<b>Wide!</b> +1 run';sp=null}
+  else if(r.out){what='<b>OUT!</b> '+bn+' '+esc(inn.bats[r.bat].out)+'. '+(o.how==='bowled'?'Timber!':o.how==='lbw'?'Plumb in front.':o.how==='run out'?'Mix-up in the middle!':'Taken.');sp='out';good=!me}
+  else if(o.drop){what='<b>DROPPED!</b> '+esc(short(o.fld))+' puts down a sitter. '+bn+' survives.';sp='drop';good=me}
+  else if(o.ovt){what='<b>NOT OUT!</b> The review saves '+bn+'.';sp='drop'}
+  else if(o.fh&&o.match){what='Same number, but it\'s a <b>FREE HIT</b>: '+bn+' can\'t be out!';sp='drop'}
+  else{what=r.runs===6?'<b>SIX!</b> '+line(6):r.runs===4?'<b>FOUR!</b> '+line(4):r.runs+' run'+(r.runs===1?'':'s')+', '+line(r.runs);sp=r.runs===6?'six':r.runs===4?'four':null;good=me?r.runs>=4:r.runs<4}
+  if(o.nb){what='<b>No-ball!</b> +1 · '+what+' · <b>FREE HIT</b> next ball';sp=sp||'fh'}
+  if(r.hat){what+=' <b>HAT-TRICK for '+wn+'!</b>';sp='hat'}
+  if(r.mile){what+=' <b>'+(r.mile===100?'HUNDRED':'FIFTY')+' for '+bn+'!</b>';sp=sp||'mile'}
+  if(note)what=note+' '+what;
+  m.reveal=o.wd?null:{bp:bp,wp:wp,me:me};m.lastOut=r.out;
+  m.msg=(picks?picks+' → ':'')+what;m.msgc=sp==='out'||sp==='hat'?(me?'bad':'good'):(sp==='six'||sp==='four'||sp==='mile')?(me?'good':'bad'):'';
+  m.splash=sp;
+  snd(sp==='six'?'six':sp==='four'?'four':sp==='out'||sp==='hat'?(me?'out':'good'):sp==='drop'?'drop':'');
+  m.log.unshift(r.ball+' '+wn+' to '+bn+': '+(picks?picks+' → ':'')+what);
   if(innOver(inn)){
     var res=afterInnings(m);
     if(res==='done'){var id=m.fx;finishMatch(m);view=id;render();return}
     var x=m.inns[m.cur-1];
     m.msg=res==='super'?'Scores level! It goes to a Super Over: one over, two wickets.':'End of innings: '+TEAMS[x.bat].n+' '+x.runs+'/'+x.wk+' ('+ovs(x.balls)+' ov).';
     if(m.cur>1&&res==='break')m.msg='Super Over: '+TEAMS[x.bat].c+' made '+x.runs+'/'+x.wk+'.';
-    m.phase='break';m.lastOut=false;
+    m.phase='break';m.lastOut=false;m.reveal=null;
   }
   save();render();
 }
@@ -605,12 +704,17 @@ $('hcContent').addEventListener('click',function(e){
   else if(act==='impact'){m.imp={back:m.phase};m.phase='impact';render()}
   else if(act==='impcancel'){m.phase=m.imp.back;delete m.imp;render()}
   else if(act==='impgo'){var back=m.imp.back;applyImpact(m,T.me,m.imp.inn,m.imp.out);delete m.imp;m.phase=back;m.msg=null;save();render()}
-  else if(act==='simlive'){if(m.phase==='select'){m.lu[T.me]=mkLU({xi:m.sel.xi,subs:m.sel.subs});delete m.sel}if(m.phase==='impact')delete m.imp;simLive();render()}
+  else if(act==='simlive'){if(m.phase==='drs'){ball(m.inns[m.cur],m.drs.bp,m.drs.wp,m.drs.o);delete m.drs;m.phase='play';var ci=m.inns[m.cur];if(innOver(ci)&&afterInnings(m)==='done'){var fid=m.fx;finishMatch(m);view=fid;render();return}}if(m.phase==='select'){m.lu[T.me]=mkLU({xi:m.sel.xi,subs:m.sel.subs});delete m.sel}if(m.phase==='impact')delete m.imp;simLive();render()}
   else if(act==='back'){view=null;render()}
+  else if(act==='snd'){try{localStorage.setItem('ipl-snd',soundOn()?'0':'1')}catch(e){}render()}
+  else if(act==='review'||act==='walk'){var di=m.inns[m.cur],dd=m.drs,nt='';delete m.drs;m.phase='play';
+    if(act==='review'){di.rev--;if(chance(DRSP[dd.o.how])){dd.o.out=false;dd.o.ovt=true;nt='You reviewed: decision OVERTURNED!'}else nt='You reviewed: umpire\'s call stands, review lost.'}
+    deliver(m,di,dd.bp,dd.wp,dd.o,true,nt)}
 });
 function open(){
   storeSquads();SQ=loadSquads();T=load();
   if(!T&&!SQ)return;
+  try{localStorage.setItem('ipl-screen','hc')}catch(e){}
   tab='home';view=null;sqView=-1;newConfirm=false;
   ['pick','room','res','retPick','accPick'].forEach(function(id){var el=$(id);if(el)el.classList.add('hide')});
   $('hc').classList.remove('hide');
@@ -621,16 +725,22 @@ function open(){
 $('cricketBtn').textContent='Play the hand cricket season';
 $('cricketBtn').addEventListener('click',open);
 $('seasonBtn').addEventListener('click',open);
-$('hcBackRes').addEventListener('click',function(){$('hc').classList.add('hide');$('res').classList.remove('hide')});
+function leave(){try{localStorage.removeItem('ipl-screen')}catch(e){}}
+window._afterRestore=function(){var on=null;try{on=localStorage.getItem('ipl-screen')}catch(e){}if(on==='hc')open()};
+$('hcBackRes').addEventListener('click',function(){leave();$('hc').classList.add('hide');$('res').classList.remove('hide')});
 $('hcNewMatch').addEventListener('click',function(){
   if(!newConfirm){newConfirm=true;render();setTimeout(function(){newConfirm=false;if(!$('hc').classList.contains('hide'))render()},3000);return}
   newConfirm=false;T=null;try{localStorage.removeItem(KEY)}catch(e){}seasonBtn();render();
 });
 $('hcBackMenu').addEventListener('click',function(){
-  $('hc').classList.add('hide');
-  var S=API.getState();
-  if(S&&S.done)$('newBtn').click();else $('pick').classList.remove('hide');
+  leave();$('hc').classList.add('hide');
+  if(API.toMenu)API.toMenu();else $('pick').classList.remove('hide');
   seasonBtn();
+});
+// keys 1-6 play a ball
+document.addEventListener('keydown',function(e){
+  if($('hc').classList.contains('hide')||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  var k=+e.key;if(k>=1&&k<=6&&T&&T.live&&T.live.phase==='play'&&document.querySelector('#hcContent [data-num]')){e.preventDefault();CM=T.live;playNum(k)}
 });
 seasonBtn();
 })();
