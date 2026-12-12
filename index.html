@@ -75,6 +75,14 @@ select{background:var(--s2);border:1px solid var(--ln);border-radius:10px;min-he
 .hc-select{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:16px 0}
 .hc-select button{text-align:left;padding:12px;min-height:52px}
 .hc-select button .chip{margin-right:8px}
+/* player list modal */
+.plmodal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+.plwrap{max-width:1100px;width:100%;max-height:90vh;overflow:auto}
+.plwrap table{font-size:14px}
+.plwrap td,.plwrap th{padding:6px 8px}
+.plwrap tr.sold td{opacity:.4;text-decoration:line-through}
+.plwrap .form-bar{display:inline-block;width:60px;height:8px;border-radius:4px;background:var(--s2);overflow:hidden;vertical-align:middle}
+.plwrap .form-bar b{display:block;height:100%}
 /* picker */
 .pick h1{font-size:clamp(36px,5vw,52px)}
 .pick .lead{max-width:62ch;color:var(--mut);margin:8px 0 20px}
@@ -229,6 +237,7 @@ tr.me td{color:var(--go);font-weight:700}
     <span class="sp"></span>
     <label class="nw" for="speed" style="font-size:14px;color:var(--mut)">Speed <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
     <button id="pauseBtn">Pause</button>
+    <button id="listBtn">Player list</button>
     <button id="skipBtn">Skip set</button>
     <select id="jump" aria-label="Jump to set"></select>
     <button id="autoBtn">Auto-finish</button>
@@ -266,6 +275,33 @@ tr.me td{color:var(--go);font-weight:700}
   <div class="panel scroll"><table><thead><tr><th>#</th><th>Team</th><th class="n">XI rating</th><th class="n">Squad</th><th class="n">Spent</th><th>Top buy</th></tr></thead><tbody id="resT"></tbody></table></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:24px;margin-bottom:8px">Your best XI</h2><div class="roles" id="resXI"></div></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button id="copyBtn">Copy my squad</button><button id="viewBtn">View all squads</button><button class="go2" id="cricketBtn">Play hand cricket</button><button class="go" id="newBtn">New auction</button><span id="copyMsg" class="muted" style="align-self:center"></span></div>
+</section>
+
+<!-- PLAYER LIST MODAL -->
+<section id="plModal" class="plmodal hide">
+  <div class="plwrap panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <h2 id="plTitle">Upcoming players</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="plFilter"><option value="">All roles</option><option value="BAT">Batters</option><option value="WK">Keepers</option><option value="AR">All-rounders</option><option value="BOWL">Bowlers</option></select>
+        <select id="plSetFilter"><option value="">All sets</option></select>
+        <label style="font-size:13px;color:var(--mut);display:flex;align-items:center;gap:4px"><input type="checkbox" id="plOsOnly"> OS only</label>
+        <button id="plClose" style="font-size:22px;padding:0 10px;min-height:36px">&times;</button>
+      </div>
+    </div>
+    <div class="scroll" style="max-height:70vh"><table id="plTable"><thead><tr><th>Player</th><th>Role</th><th>Country</th><th class="n">Rating</th><th class="n">Base</th><th class="n">Age</th><th>Form</th><th class="n">Expected</th><th>Set</th><th>Teams need</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ACCELERATED ROUND PICKER -->
+<section id="accPick" class="retpick hide">
+  <h1>Accelerated round</h1>
+  <p class="lead" id="accLead">These players went unsold. Pick the ones you want to target — they'll appear first in the round. AI teams also pick their targets.</p>
+  <p><span class="ret-counter" id="accCount">0</span> <span class="muted">selected</span></p>
+  <div class="ret-grid" id="accGrid"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+    <button class="go" id="accStart">Start accelerated round</button>
+  </div>
 </section>
 
 <!-- HAND CRICKET -->
@@ -597,17 +633,106 @@ function canBid(t,amt){const c=cnt(t),p=pl();if(c.n>=25)return false;if(p.os&&c.
 function value(t){
   const p=pl(),c=cnt(t),N=S.needs[t];
   if(!p.fp)return 0;
+  const slotsLeft=25-c.n;
+  const osLeft=8-c.os;
+  if(slotsLeft<=0)return 0;
+  if(p.os&&osLeft<=0)return 0;
+
   const{key,m}=bestNeed(t,p);
-  let v=p.fp*(key?m:0.45);
-  const open=Object.values(N).reduce((a,n)=>a+Math.max(0,n[0]),0);
-  v*=Math.min(1.25,Math.max(0.75,S.purse[t]/Math.max(1,open)/400));
-  v*=0.85+hash(p.i,t+S.seed%97)*0.3;
-  // wait for a better fit if a much stronger player for this need is still to come
-  if(key){const[s,o]=key.split('_');const up=S.order.slice(S.lot+1).map(i=>P[i]).filter(q=>(q.os===(o==='os'))&&fit(q.k,s)>=0.75);const top=Math.max(0,...up.map(q=>q.fp));if(p.fp<top*0.45)v*=0.65}
-  if(p.os&&c.os>=7)v*=0.85;
-  v=Math.min(v,S.purse[t]-reserve(c)-40*Math.max(0,open-1),S.purse[t]*0.6);
-  if(S.round===2&&key&&p.fp>=p.b*0.6)v=Math.max(v,p.b);
-  return v;
+  const openNeeds=Object.values(N).reduce((a,n)=>a+Math.max(0,n[0]),0);
+  const urgentNeeds=Object.values(N).filter(n=>n[0]>0&&n[1]>=3).length;
+  const minSlotsNeeded=Math.max(openNeeds,Math.max(0,18-c.n));
+
+  // --- base valuation from player quality and need ---
+  let v=0;
+  if(key){
+    // direct need match: pay up to expected price scaled by need priority
+    const pri=N[key]?N[key][1]:1;
+    v=p.fp*m*(0.8+pri*0.15);
+  }else{
+    // no direct need: speculative buy, much lower willingness
+    v=p.fp*0.3;
+    // but if squad is thin on this role in the XI, still interested
+    const roleCount=c[p.r]||0;
+    const roleNeed=NEED[p.r]||4;
+    if(roleCount<Math.ceil(roleNeed*0.6))v=p.fp*0.55;
+  }
+
+  // --- form and age adjustments (realistic: teams pay for in-form young players) ---
+  if(p.f>=5)v*=1.2;        // red hot form commands a premium
+  else if(p.f>=4)v*=1.08;   // in form
+  else if(p.f<=2)v*=0.7;    // poor form, teams are cautious
+  else if(p.f<=1)v*=0.5;
+
+  if(p.age){
+    if(p.age<=23)v*=1.15;      // young talent premium
+    else if(p.age<=26)v*=1.05;
+    else if(p.age>=36)v*=0.65;  // aging player discount
+    else if(p.age>=33)v*=0.8;
+  }
+
+  // --- rating premium: elite players (85+) attract bidding wars ---
+  if(p.x>=90)v*=1.25;
+  else if(p.x>=85)v*=1.1;
+  else if(p.x<65)v*=0.7;
+
+  // --- purse management: teams budget across remaining needs ---
+  const pursePerSlot=S.purse[t]/Math.max(1,minSlotsNeeded);
+  if(key){
+    // for a need: willing to spend up to 2x the per-slot average on a high-priority need
+    const pri=N[key]?N[key][1]:1;
+    const maxForNeed=pursePerSlot*(1+pri*0.5);
+    v=Math.min(v,maxForNeed);
+  }else{
+    // non-need: spend at most 1.2x per-slot average
+    v=Math.min(v,pursePerSlot*1.2);
+  }
+
+  // --- competition awareness: if many teams need this type, bid higher ---
+  const competitors=TEAMS.filter((_,ot)=>ot!==t&&bestNeed(ot,p).key&&canBid(ot,p.b)).length;
+  if(competitors>=4)v*=1.15;
+  else if(competitors>=2)v*=1.05;
+
+  // --- overseas slot scarcity ---
+  if(p.os){
+    if(osLeft<=2)v*=0.75;   // very few OS slots, be careful
+    else if(osLeft<=4)v*=0.9;
+  }
+
+  // --- pipeline awareness: wait for better if one is coming ---
+  if(key){
+    const[s,o]=key.split('_');
+    const upcoming=S.order.slice(S.lot+1).map(i=>P[i]).filter(q=>(q.os===(o==='os'))&&fit(q.k,s)>=0.75);
+    const bestUpcoming=Math.max(0,...upcoming.map(q=>q.fp));
+    const countUpcoming=upcoming.length;
+    // if a clearly better option is still available and there are several, hold back
+    if(bestUpcoming>p.fp*1.5&&countUpcoming>=2)v*=0.55;
+    else if(bestUpcoming>p.fp*1.2&&countUpcoming>=1)v*=0.75;
+  }
+
+  // --- squad balance: penalise if too many of one role already ---
+  const roleCount=c[p.r]||0;
+  const roleIdeal=NEED[p.r]||4;
+  if(roleCount>=roleIdeal)v*=0.5;
+  else if(roleCount>=roleIdeal-1)v*=0.8;
+
+  // --- hard caps ---
+  const reservePurse=reserve(c)+30*Math.max(0,openNeeds-1);
+  v=Math.min(v,S.purse[t]-reservePurse);  // keep enough for remaining minimum squad
+  v=Math.min(v,S.purse[t]*0.55);          // never blow more than 55% of purse on one player
+  if(urgentNeeds>=2&&!key)v=Math.min(v,S.purse[t]*0.15); // save purse for urgent needs
+
+  // --- accelerated round: more willing to pick up bargains ---
+  if(S.round===2){
+    if(key&&p.fp>=p.b*0.5)v=Math.max(v,p.b*1.2);
+    // teams with lots of purse left become aggressive for any decent player
+    if(S.purse[t]>800&&slotsLeft>5&&p.x>=70)v=Math.max(v,p.b*1.5);
+  }
+
+  // --- team personality variance (deterministic per team-player pair) ---
+  v*=0.88+hash(p.i,t+S.seed%97)*0.24;
+
+  return Math.max(0,v);
 }
 const aiWants=(t,amt)=>t!==S.team&&t!==S.cur.lead&&canBid(t,amt)&&value(t)>=amt;
 function bid(t){
@@ -637,7 +762,9 @@ function hammer(quiet){
 function advance(){S.lot++;startLot()}
 function startLot(){
   if(S.lot>=S.order.length){
-    if(S.round===1&&S.unsold.length){S.round=2;S.order=S.unsold;S.unsold=[];S.lot=0;S.order.forEach(i=>S.setOf[i]='Accelerated round');log('Accelerated round: '+S.order.length+' unsold players return','h')}
+    if(S.round===1&&S.unsold.length){
+      if(!S._accReady){S._accReady=true;if(typeof window._showAccPick==='function'){window._showAccPick(S.unsold);return}};
+      S.round=2;S.order=S.unsold;S.unsold=[];S.lot=0;S.order.forEach(i=>S.setOf[i]='Accelerated round');log('Accelerated round: '+S.order.length+' unsold players return','h')}
     else{S.done=true;save();show();return}
   }
   const p=pl();
@@ -791,6 +918,11 @@ $('resumeBtn').addEventListener('click',()=>{try{S=JSON.parse(localStorage.getIt
 $('bidBtn').addEventListener('click',()=>{if(!S||stampOn)return;const a=nextBid();if(S.cur.lead!==S.team&&canBid(S.team,a)){bid(S.team);log('You bid '+fmt(a)+' for '+pl().n,'h')}});
 $('simBtn').addEventListener('click',()=>{if(!S||stampOn)return;let g=0;while(g++<400&&aiStep()){}S.cur.clock=0;hammer(false)});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;render()});
+$('listBtn').addEventListener('click',()=>{if(!S||S.done)return;paused=true;window._showPlayerList();render()});
+$('plClose').addEventListener('click',()=>{$('plModal').classList.add('hide')});
+$('plFilter').addEventListener('change',()=>{window._renderPlayerList()});
+$('plSetFilter').addEventListener('change',()=>{window._renderPlayerList()});
+$('plOsOnly').addEventListener('change',()=>{window._renderPlayerList()});
 $('skipBtn').addEventListener('click',()=>skipTo(null));
 $('jump').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(v==='Accelerated round'){const r0=S.round;let g=0;while(!S.done&&S.round===r0&&g++<600)simLot();log('Skipped to the accelerated round; the AI teams bid on the rest','h');if(!S.done){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}show()}else skipTo(v)});
 $('autoBtn').addEventListener('click',()=>{if(!S)return;const b=$('autoBtn');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again: AI buys the rest';setTimeout(()=>{b.dataset.c='';b.textContent='Auto-finish'},3000);return}let g=0;while(!S.done&&g++<600)simLot();show()});
@@ -808,8 +940,12 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 // API for extras.js
 var _resultsCb=null;
 window._auctionAPI={
-  TEAMS:TEAMS,P:P,
+  TEAMS:TEAMS,P:P,NRET:NRET,
+  SK:SK,FORM:FORM,RN:RN,
   getTeam:function(){return pick},
+  getState:function(){return S},
+  bestNeed:bestNeed,canBid:canBid,
+  fmt:fmt,esc:esc,needLabel:needLabel,
   setMode:function(m){window._gameMode=m},
   onResults:function(fn){_resultsCb=fn},
   xi:xi,
@@ -863,6 +999,12 @@ window._auctionAPI={
 // Override show to call results callback
 var _origResults=results;
 results=function(){_origResults();if(_resultsCb)_resultsCb()};
+window._resumeAcc=function(orderedUnsold){
+  S.round=2;S.order=orderedUnsold;S.unsold=[];S.lot=0;
+  S.order.forEach(i=>S.setOf[i]='Accelerated round');
+  log('Accelerated round: '+S.order.length+' unsold players return','h');
+  startLot();show();
+};
 Object.defineProperty(window,'_auctionState',{get:function(){return S}});
 if(typeof window._extrasReady==='function')window._extrasReady(window._auctionAPI);
 }
