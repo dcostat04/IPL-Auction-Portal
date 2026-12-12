@@ -82,6 +82,15 @@ $('retGrid').addEventListener('click',function(e){
 
 $('retConfirm').addEventListener('click',function(){
   var selected=Object.keys(retSelections).map(Number);
+  // Track retentions
+  var T=window._iplTrack;
+  if(T){
+    var team=API.getTeam();var TEAMS=API.TEAMS;var P=API.P;
+    selected.forEach(function(pi,idx){
+      var p=P[pi];
+      T.retention({team_code:TEAMS[team].c,player_name:p.n,player_role:p.r,player_rating:p.x,retention_slot:idx+1,retention_cost:RETENTION_COSTS[idx],is_user_pick:true});
+    });
+  }
   API.startRetainGame(selected,RETENTION_COSTS,FULL_PURSE);
   $('retPick').classList.add('hide');
 });
@@ -206,6 +215,12 @@ function checkResult(){
     HC.result='Match tied!';
   }
   HC.commentary.unshift(HC.result);
+  // Track cricket match
+  var T=window._iplTrack;
+  if(T){
+    var res=HC.score[0]>HC.score[1]?'win':HC.score[1]>HC.score[0]?'loss':'tie';
+    T.cricketMatch({user_team:TEAMS[HC.team].c,opponent_team:TEAMS[HC.opp].c,user_score:HC.score[0],user_wickets:HC.wk[0],user_balls:HC.balls[0],opp_score:HC.score[1],opp_wickets:HC.wk[1],opp_balls:HC.balls[1],result:res});
+  }
 }
 
 function fmtOvers(b){return Math.floor(b/6)+'.'+(b%6)}

@@ -863,9 +863,75 @@ window._auctionAPI={
 // Override show to call results callback
 var _origResults=results;
 results=function(){_origResults();if(_resultsCb)_resultsCb()};
+Object.defineProperty(window,'_auctionState',{get:function(){return S}});
 if(typeof window._extrasReady==='function')window._extrasReady(window._auctionAPI);
 }
 </script>
 <script src="extras.js"></script>
+<script src="tracking.js"></script>
+<script>
+// Wire up tracking to game events
+(function(){
+var T=window._iplTrack;if(!T)return;
+var API=window._auctionAPI;if(!API)return;
+var tracked=false;
+
+// Track session when auction starts
+var origStart=document.getElementById('startBtn');
+origStart.addEventListener('click',function(){
+  if(tracked)return;
+  var mode=document.getElementById('gameMode').value;
+  var pick=API.getTeam();if(pick<0)return;
+  var team=API.TEAMS[pick];
+  T.initSession(mode,team.c,team.n,+document.getElementById('optClock').value);
+  tracked=true;
+},true);
+
+// Track bids — hook into the bid button
+document.getElementById('bidBtn').addEventListener('click',function(){
+  if(!tracked||!window._auctionAPI)return;
+  setTimeout(function(){
+    try{
+      var S=window._auctionState;if(!S||!S.cur)return;
+      var p=API.P[S.order[S.lot]];
+      if(S.cur.lead===S.team){
+        T.event('bid',{player:p.n,role:p.r,overseas:p.os,price:S.cur.price,team:API.TEAMS[S.team].c});
+      }
+    }catch(e){}
+  },50);
+},true);
+
+// Track auction completion
+var _origResults=API.onResults;
+API.onResults(function(){
+  if(!tracked)return;
+  try{
+    var TEAMS=API.TEAMS;
+    var results=[];
+    for(var t=0;t<TEAMS.length;t++){
+      var xr=API.xi(t);
+      var sq=window._auctionState?window._auctionState.sq[t]:[];
+      var buys=sq.filter(function(e){return !API.P[e.i].ret});
+      var top=buys.slice().sort(function(a,b){return b.pr-a.pr})[0];
+      var os=sq.filter(function(e){return API.P[e.i].os}).length;
+      var purse0=window._auctionState?window._auctionState.purse0[t]:0;
+      var purse=window._auctionState?window._auctionState.purse[t]:0;
+      results.push({
+        team_code:TEAMS[t].c,
+        xi_rating:Math.round(xr.sc*10)/10,
+        squad_count:sq.length,
+        overseas_count:os,
+        purse_spent:purse0-purse,
+        purse_remaining:purse,
+        top_buy_name:top?API.P[top.i].n:null,
+        top_buy_price:top?top.pr:null,
+        is_user_team:t===(window._auctionState?window._auctionState.team:-1)
+      });
+    }
+    T.auctionResults(results);
+  }catch(e){}
+});
+})();
+</script>
 </body>
 </html>
