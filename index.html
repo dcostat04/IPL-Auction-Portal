@@ -83,6 +83,58 @@ select{background:var(--s2);border:1px solid var(--ln);border-radius:10px;min-he
 .plwrap tr.sold td{opacity:.4;text-decoration:line-through}
 .plwrap .form-bar{display:inline-block;width:60px;height:8px;border-radius:4px;background:var(--s2);overflow:hidden;vertical-align:middle}
 .plwrap .form-bar b{display:block;height:100%}
+/* hand cricket season */
+.chip.lg{height:38px;font-size:24px;min-width:66px;border-radius:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 20px}
+.seg button.on{background:var(--go);border-color:var(--go);color:#fff}
+.tn-setup h2{font-size:22px}
+.tn-rules{margin:6px 0 20px;padding-left:20px;color:var(--mut);max-width:75ch}
+.tn-rules li{margin:4px 0}
+.tn-tabs{margin-bottom:14px}
+.tn-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.tn-grid h2,.lv h2{font-size:24px;margin-bottom:8px}
+.nextcard{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+.vsrow{display:flex;align-items:center;gap:14px;margin:8px 0}
+.vs{font-family:"Barlow Condensed";font-size:26px;font-weight:800;color:var(--mut)}
+.nbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.champ{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--s1))}
+.champ .cd{font-size:44px;font-weight:800;color:var(--warn)}
+.champ p{margin:6px 0}
+.tn-table tr.q td:first-child{box-shadow:inset 3px 0 var(--go)}
+.tn-table .form i{display:inline-block;width:20px;height:20px;border-radius:50%;font-style:normal;font-size:12px;font-weight:700;text-align:center;line-height:20px;margin-right:2px}
+.tn-table .form i.W{background:var(--go);color:#fff}
+.tn-table .form i.L{background:var(--bid);color:#fff}
+.tn-res,.tn-fx{list-style:none;margin:0;padding:0}
+.tn-res li,.tn-fx li{border-bottom:1px solid var(--ln);padding:6px 0}
+.tn-fx li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tn-fx li.mine{background:color-mix(in srgb,var(--go) 7%,transparent)}
+.tn-fx li.po .fxl>.muted:first-child{color:var(--warn);font-weight:700}
+.linkish{background:none;border:0;padding:4px 0;min-height:0;text-align:left;font-weight:500}
+.linkish:hover{text-decoration:underline}
+.win{color:var(--go);font-weight:600}.loss{color:var(--bid);font-weight:600}
+.caps{display:grid;gap:8px;margin-top:14px}
+.cap{padding:10px 12px;border-radius:10px;border:1px solid var(--ln)}
+.cap span{display:block;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.cap.orange span{color:#ff9f1c}.cap.purple span{color:#b48cff}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.dot.orange{background:#ff9f1c}.dot.purple{background:#b48cff}
+.tn-xi{columns:2;margin:0;padding-left:22px}
+.tn-xi li{margin:2px 0;break-inside:avoid}
+.lv-so{display:inline-block;background:var(--warn);color:#111;font-weight:800;border-radius:6px;padding:2px 10px;margin:4px 0}
+.lv-score{margin:6px 0}
+.lv-score b.big{font-family:"Barlow Condensed";font-size:56px;font-weight:800;line-height:1;vertical-align:middle}
+.lv-need{font-size:17px}
+.lv-players{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 6px;padding:10px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.lv-bowl{text-align:right}
+.lv-banner{font-size:20px;padding:10px 14px;border-radius:10px;background:var(--s2);margin:10px 0}
+.lv-banner.good{background:color-mix(in srgb,var(--go) 20%,transparent)}
+.lv-banner.bad{background:color-mix(in srgb,var(--bid) 22%,transparent)}
+.lv-ask{color:var(--mut);margin:12px 0 0;text-align:center}
+.bw-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px}
+.bw-pick button{display:grid;text-align:left;padding:10px 12px;min-height:56px}
+.tn-note{margin-top:14px;border-color:var(--warn);color:var(--warn)}
+.hc-overs .ball.b4{background:#4dabf7;color:#fff}
+.hc-overs .ball.b6{background:var(--warn);color:#111}
 /* picker */
 .pick h1{font-size:clamp(36px,5vw,52px)}
 .pick .lead{max-width:62ch;color:var(--mut);margin:8px 0 20px}
@@ -176,7 +228,7 @@ th,td{padding:8px;border-bottom:1px solid var(--ln);text-align:left}
 th{color:var(--mut);font-weight:600;font-size:14px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.me td{color:var(--go);font-weight:700}
-@media(max-width:860px){.prev,.room,.lower,.hc-match{grid-template-columns:minmax(0,1fr)}.hc-match{text-align:center}}
+@media(max-width:860px){.prev,.room,.lower,.hc-match,.tn-grid{grid-template-columns:minmax(0,1fr)}.hc-match{text-align:center}}
 @media(max-width:520px){.block{grid-template-columns:minmax(0,1fr) 90px}.paddle{width:90px;height:120px}.top .sp{display:none}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){.paddle g,.clock b{transition:none}}
 </style>
@@ -307,7 +359,7 @@ tr.me td{color:var(--go);font-weight:700}
 <!-- HAND CRICKET -->
 <section id="hc" class="hc hide">
   <h1 id="hcTitle">Hand cricket</h1>
-  <p class="lead" id="hcLead">Pick an opponent and play a hand cricket match with your auction squad.</p>
+  <p class="lead" id="hcLead"></p>
   <div id="hcContent"></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
     <button id="hcBackRes" class="hide">Back to results</button>
@@ -1010,8 +1062,9 @@ Object.defineProperty(window,'_auctionState',{get:function(){return S}});
 if(typeof window._extrasReady==='function')window._extrasReady(window._auctionAPI);
 }
 </script>
-<script src="extras.js?v=202612121743"></script>
-<script src="tracking.js?v=202612121743"></script>
+<script src="extras.js?v=202612121801"></script>
+<script src="tournament.js?v=202612121801"></script>
+<script src="tracking.js?v=202612121801"></script>
 <script>
 // Wire up tracking to game events
 (function(){
