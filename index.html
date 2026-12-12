@@ -132,6 +132,29 @@ select{background:var(--s2);border:1px solid var(--ln);border-radius:10px;min-he
 .lv-ask{color:var(--mut);margin:12px 0 0;text-align:center}
 .bw-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px}
 .bw-pick button{display:grid;text-align:left;padding:10px 12px;min-height:56px}
+.tn-saved{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.ok{color:var(--go)}.hurt{color:var(--bid)}.warn{color:var(--warn)}
+.fdots{display:inline-flex;gap:3px;vertical-align:middle}
+.fdots i{width:9px;height:9px;border-radius:50%;background:var(--s2);border:1px solid var(--ln)}
+.fdots.f1 i.on,.fdots.f2 i.on{background:var(--bid);border-color:var(--bid)}
+.fdots.f3 i.on{background:var(--mut);border-color:var(--mut)}
+.fdots.f4 i.on,.fdots.f5 i.on{background:var(--go);border-color:var(--go)}
+tr.dim td{opacity:.55}
+.tn-out,.tn-news{list-style:none;margin:0;padding:0}
+.tn-out li,.tn-news li{padding:6px 0;border-bottom:1px solid var(--ln)}
+.tn-news li.mine{background:color-mix(in srgb,var(--go) 7%,transparent)}
+.selchecks{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px;font-weight:600}
+.selgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:10px}
+table.sel td{vertical-align:middle;padding:6px}
+.tg{min-height:36px;padding:0 12px}
+.tg.on{background:var(--go);border-color:var(--go);color:#fff}
+.tg.sub.on{background:var(--warn);border-color:var(--warn);color:#111}
+.border{margin:6px 0 0;padding-left:22px}
+ul.border{list-style:none;padding-left:0}
+.border li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--ln)}
+.border li button{min-height:32px;padding:0 10px;margin-left:4px}
+.bw-pick button.on{border-color:var(--go);background:color-mix(in srgb,var(--go) 18%,var(--s2))}
+.impbtn{border-color:var(--warn);color:var(--warn)}
 .tn-note{margin-top:14px;border-color:var(--warn);color:var(--warn)}
 .hc-overs .ball.b4{background:#4dabf7;color:#fff}
 .hc-overs .ball.b6{background:var(--warn);color:#111}
@@ -228,7 +251,7 @@ th,td{padding:8px;border-bottom:1px solid var(--ln);text-align:left}
 th{color:var(--mut);font-weight:600;font-size:14px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.me td{color:var(--go);font-weight:700}
-@media(max-width:860px){.prev,.room,.lower,.hc-match,.tn-grid{grid-template-columns:minmax(0,1fr)}.hc-match{text-align:center}}
+@media(max-width:860px){.prev,.room,.lower,.hc-match,.tn-grid,.selgrid{grid-template-columns:minmax(0,1fr)}.hc-match{text-align:center}}
 @media(max-width:520px){.block{grid-template-columns:minmax(0,1fr) 90px}.paddle{width:90px;height:120px}.top .sp{display:none}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){.paddle g,.clock b{transition:none}}
 </style>
@@ -256,7 +279,7 @@ tr.me td{color:var(--go);font-weight:700}
   <div class="opts">
     <label for="optClock">Bid clock<select id="optClock"><option value="4">Fast (4 s)</option><option value="6" selected>Normal (6 s)</option><option value="9">Relaxed (9 s)</option></select></label>
     <label for="optAcc">Unsold players<select id="optAcc"><option value="1" selected>Return in an accelerated round</option><option value="0">Stay unsold</option></select></label>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="startBtn" disabled>Choose a team</button><button id="resumeBtn" class="hide">Resume saved auction</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="startBtn" disabled>Choose a team</button><button id="resumeBtn" class="hide">Resume saved auction</button><button id="seasonBtn" class="hide go2">Hand cricket season</button></div>
   </div>
   <div class="rules panel" style="margin-top:22px">
     <div><b>Squad 18 to 25</b>No more than 8 overseas players. Teams must keep enough purse to reach 18.</div>
@@ -991,7 +1014,7 @@ const start=d=>{if(d&&d.S&&d.S.v===3){S=d.S;view=d.view??S.team;if(!S.done){S.cu
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 
 // API for extras.js
-var _resultsCb=null;
+var _resultsCbs=[];
 window._auctionAPI={
   TEAMS:TEAMS,P:P,NRET:NRET,
   SK:SK,FORM:FORM,RN:RN,
@@ -1000,7 +1023,7 @@ window._auctionAPI={
   bestNeed:bestNeed,canBid:canBid,
   fmt:fmt,esc:esc,needLabel:needLabel,
   setMode:function(m){window._gameMode=m},
-  onResults:function(fn){_resultsCb=fn},
+  onResults:function(fn){_resultsCbs.push(fn)},
   xi:xi,
   reset:function(){S=null;pick=-1;try{localStorage.removeItem(KEY)}catch(e){}},
   startRetainGame:function(selected,costs,fullPurse){
@@ -1051,7 +1074,7 @@ window._auctionAPI={
 };
 // Override show to call results callback
 var _origResults=results;
-results=function(){_origResults();if(_resultsCb)_resultsCb()};
+results=function(){_origResults();_resultsCbs.forEach(function(f){try{f()}catch(e){}})};
 window._resumeAcc=function(orderedUnsold){
   S.accWait=false;S.round=2;S.order=orderedUnsold;S.unsold=[];S.lot=0;
   S.order.forEach(i=>S.setOf[i]='Accelerated round');
@@ -1062,9 +1085,9 @@ Object.defineProperty(window,'_auctionState',{get:function(){return S}});
 if(typeof window._extrasReady==='function')window._extrasReady(window._auctionAPI);
 }
 </script>
-<script src="extras.js?v=202612121801"></script>
-<script src="tournament.js?v=202612121801"></script>
-<script src="tracking.js?v=202612121801"></script>
+<script src="extras.js?v=202612121824"></script>
+<script src="tournament.js?v=202612121824"></script>
+<script src="tracking.js?v=202612121824"></script>
 <script>
 // Wire up tracking to game events
 (function(){
