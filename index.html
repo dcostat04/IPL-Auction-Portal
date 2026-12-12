@@ -597,16 +597,17 @@ const retOf=t=>P.filter(p=>p.ret&&p.t===t);
 
 // --- MODE SELECTION ---
 let selectedMode=null;
-$('modeCards').addEventListener('click',e=>{
-  const b=e.target.closest('[data-mode]');if(!b)return;
-  selectedMode=b.dataset.mode;
-  document.querySelectorAll('.mode-card').forEach(c=>c.classList.toggle('sel',c===b));
-  setTimeout(()=>{
-    gameMode=selectedMode;
-    $('modeSelect').classList.add('hide');
-    $('pick').classList.remove('hide');
-    setupPicker();
-  },250);
+document.querySelectorAll('.mode-card').forEach(card=>{
+  card.addEventListener('click',function(){
+    selectedMode=this.dataset.mode;
+    document.querySelectorAll('.mode-card').forEach(c=>c.classList.toggle('sel',c===this));
+    setTimeout(()=>{
+      gameMode=selectedMode;
+      $('modeSelect').classList.add('hide');
+      $('pick').classList.remove('hide');
+      setupPicker();
+    },250);
+  });
 });
 
 function setupPicker(){
