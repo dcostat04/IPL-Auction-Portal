@@ -58,7 +58,7 @@ function renderRetGrid(team){
   for(var i=0;i<players.length;i++){
     var p=players[i];
     var sel=retSelections[p.i]?'sel':'';
-    html+='<button class="ret-player '+sel+'" data-pi="'+p.i+'"><span class="rp-name">'+p.n+'</span><span class="rp-role">'+p.r+(p.os?' (OS)':'')+'</span><span class="rp-rating">'+p.x+'</span></button>';
+    html+='<button class="ret-player '+sel+'" data-pi="'+p.i+'"><span class="rp-name">'+p.n+'</span><span class="rp-role">'+(API.SK[p.k]||p.r)+' · '+(p.ae?'~':'')+p.age+'y'+(p.os?' · '+p.c:'')+'</span><span class="rp-rating">'+p.x+'</span></button>';
   }
   $('retGrid').innerHTML=html;
   var count=Object.keys(retSelections).length;

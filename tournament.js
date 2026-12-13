@@ -547,7 +547,7 @@ function renderLive(m){
   if(m.phase==='select')return h+renderSelect(m)+'</div>';
   if(m.phase==='impact')return h+renderImpact(m)+'</div>';
   if(m.phase==='drs'){var di=m.inns[m.cur],dd=m.drs;
-    return h+'<div class="lv-score">'+scoreLine(di,1)+'</div>'+reveal(m)+'<div class="lv-banner bad"><b>Given OUT</b>: '+esc(pl(striker(di)).n)+', '+esc(dd.o.how)+' off '+esc(short(di.bowler))+'.</div><p>You have '+di.rev+' review left this innings. Ball-tracking overturns about '+Math.round(DRSP[dd.o.how]*100)+'% of '+esc(dd.o.how)+' decisions.</p><div class="nbtns"><button class="go" data-act="review">Review (DRS)</button><button data-act="walk">Walk off</button></div></div>';}
+    return h+'<div class="lv-score">'+scoreLine(di,1)+'</div>'+reveal(m)+'<div class="lv-banner bad"><b>Given OUT</b>: '+esc(pl(striker(di)).n)+', '+esc(dd.o.how)+' off '+esc(short(di.bowler))+'.</div><p>You have '+di.rev+' review'+(di.rev===1?'':'s')+' left this innings. Ball-tracking overturns about '+Math.round(DRSP[dd.o.how]*100)+'% of '+esc(dd.o.how)+' decisions.</p><div class="nbtns"><button class="go" data-act="review">Review (DRS)</button><button data-act="walk">Walk off</button></div></div>';}
   var impBtn=impactAllowed(m)?'<button class="impbtn" data-act="impact">Use Impact Player</button>':'';
   if(m.phase==='info'||m.phase==='break'){
     var nxt=m.inns[m.cur],oppL=m.lu[oth(m,T.me)];
@@ -578,7 +578,7 @@ function renderLive(m){
     h+='<p class="lv-ask">'+(me?'You are batting. Pick your shot: you score that many unless '+esc(short(inn.bowler))+' picks the same number.':'You are bowling. Pick your delivery: match '+esc(short(s))+'\'s number to take the wicket.')+'</p>';
     h+='<div class="hc-nums">'+[1,2,3,4,5,6].map(function(k){return '<button data-num="'+k+'">'+k+'</button>'}).join('')+'</div>';
   }
-  h+='<p class="muted" style="text-align:center;font-size:13px;margin:-8px 0 8px">Tip: press keys 1 to 6. Reviews left: '+(inn.rev==null?1:inn.rev)+'</p>';
+  h+='<p class="muted" style="text-align:center;font-size:13px;margin:-8px 0 8px">Tip: press keys 1 to 6. Reviews left: '+(inn.rev==null?2:inn.rev)+'</p>';
   h+='<div class="nbtns">'+impBtn+'<button data-act="simlive">Simulate the rest of this match</button><button data-act="snd">'+(soundOn()?'Sound on':'Sound off')+'</button></div>';
   if(m.inns.some(function(i){return i.ovr&&i.ovr.length}))h+=manhattan(m.inns.slice(0,2).filter(function(i){return i.ovr&&i.ovr.length}));
   if(m.log.length)h+='<div class="hc-commentary">'+m.log.slice(0,30).map(function(l){return '<div>'+l+'</div>'}).join('')+'</div>';
@@ -620,10 +620,10 @@ function playNum(k){
   var me=inn.bat===T.me,bp,wp;
   if(me){bp=k;wp=aiBowlPick(inn);remember('bat',k)}else{wp=k;bp=aiBatPick(inn);remember('bowl',k)}
   var o=outcome(inn,bp,wp),note='';
-  if(inn.rev==null)inn.rev=1;
+  if(inn.rev==null)inn.rev=2;
   if(o.out&&DRSP[o.how]!=null&&inn.rev>0){
     if(me){m.drs={bp:bp,wp:wp,o:o};m.phase='drs';m.reveal={bp:bp,wp:wp,me:me};m.msg=null;save();render();return}
-    if(eff(striker(inn))>=74&&chance(0.55)){inn.rev--;if(chance(DRSP[o.how])){o.out=false;o.ovt=true;note=esc(TEAMS[inn.bat].c)+' reviewed: NOT OUT, decision overturned!'}else note=esc(TEAMS[inn.bat].c)+' reviewed: decision stands, review lost.'}
+    if(eff(striker(inn))>=74&&chance(0.55)){if(chance(DRSP[o.how])){o.out=false;o.ovt=true;note=esc(TEAMS[inn.bat].c)+' reviewed: NOT OUT, decision overturned! Review retained.'}else{inn.rev--;note=esc(TEAMS[inn.bat].c)+' reviewed: decision stands, review lost.'}}
   }
   deliver(m,inn,bp,wp,o,me,note);
 }
@@ -708,7 +708,7 @@ $('hcContent').addEventListener('click',function(e){
   else if(act==='back'){view=null;render()}
   else if(act==='snd'){try{localStorage.setItem('ipl-snd',soundOn()?'0':'1')}catch(e){}render()}
   else if(act==='review'||act==='walk'){var di=m.inns[m.cur],dd=m.drs,nt='';delete m.drs;m.phase='play';
-    if(act==='review'){di.rev--;if(chance(DRSP[dd.o.how])){dd.o.out=false;dd.o.ovt=true;nt='You reviewed: decision OVERTURNED!'}else nt='You reviewed: umpire\'s call stands, review lost.'}
+    if(act==='review'){if(chance(DRSP[dd.o.how])){dd.o.out=false;dd.o.ovt=true;nt='You reviewed: decision OVERTURNED! You keep your review ('+di.rev+' left).'}else{di.rev--;nt='You reviewed: umpire\'s call stands, review lost ('+di.rev+' left).'}}
     deliver(m,di,dd.bp,dd.wp,dd.o,true,nt)}
 });
 function open(){

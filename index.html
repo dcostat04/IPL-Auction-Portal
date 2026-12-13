@@ -668,12 +668,200 @@ Raj Limbani|PACE|IND|30|64|21|3|60|
 M Nidheesh|PACE|IND|30|64|35|3|50|
 Mohammed Izhar|PACE|IND|30|61|20|3|40`;
 const TRADES=[['Rishabh Pant','LSG','DC'],['Kuldeep Yadav','DC','LSG'],['Hardik Pandya','MI','PBKS'],['Arshdeep Singh','PBKS','MI'],['Liam Livingstone','SRH','CSK'],['Jack Edwards','SRH','CSK'],['Khaleel Ahmed','CSK','SRH'],['Nathan Ellis','CSK','SRH'],['T Natarajan','DC','SRH'],['Zeeshan Ansari','SRH','DC'],['Harshal Patel','SRH','GT'],['Sam Curran','RR','LSG'],['Mohammed Shami',null,'RR'],['Manimaran Siddharth',null,'RR']];
+// Retained players: Name|Skill|Age on 1 Apr 2027 (~ = birth year only, so approximate)|Country (blank = India)
+const META=`Ruturaj Gaikwad|OPEN|30|
+Sanju Samson|WK|32|
+Kartik Sharma|WK|20~|
+Urvil Patel|WK|28|
+Sarfaraz Khan|MID|29|
+Ayush Mhatre|OPEN|19|
+Dewald Brevis|MID|23|SA
+Noor Ahmad|SPIN|22|AFG
+Akeal Hosein|SPIN|33|WI
+Mukesh Choudhary|PACE|30|
+Jamie Overton|PAR|32|ENG
+Shivam Dube|PAR|33|
+Ramakrishna Ghosh|PAR|24~|
+Gurjapneet Singh|PACE|28~|
+Anshul Kamboj|PACE|26|
+Shreyas Gopal|SPIN|33|
+Rahul Chahar|SPIN|27|
+Liam Livingstone|SAR|33|ENG
+Jack Edwards|PAR|26|AUS
+Rohit Sharma|OPEN|39|
+Ryan Rickelton|WK|30|SA
+Sherfane Rutherford|MID|28|WI
+Suryakumar Yadav|MID|36|
+Tilak Varma|MID|24|
+Quinton de Kock|WK|34|SA
+Ashwani Kumar|PACE|25~|
+Jasprit Bumrah|PACE|33|
+Raghu Sharma|SPIN|33~|
+Shardul Thakur|PAR|35|
+Corbin Bosch|PAR|32|SA
+Mitchell Santner|SAR|35|NZ
+Naman Dhir|SAR|27|
+Raj Angad Bawa|PAR|24|
+Will Jacks|SAR|28|ENG
+Arshdeep Singh|PACE|28|
+Virat Kohli|OPEN|38|
+Josh Hazlewood|PACE|36|AUS
+Phil Salt|WK|30|ENG
+Rajat Patidar|MID|33|
+Jitesh Sharma|WK|33|
+Bhuvneshwar Kumar|PACE|37|
+Venkatesh Iyer|PAR|32|
+Rasikh Dar|PACE|26|
+Krunal Pandya|SAR|36|
+Yash Dayal|PACE|29|
+Tim David|MID|31|AUS
+Suyash Sharma|SPIN|23~|
+Devdutt Padikkal|OPEN|26|
+Jacob Duffy|PACE|32|NZ
+Nuwan Thushara|PACE|32|SL
+Romario Shepherd|PAR|32|WI
+Jordan Cox|WK|26|ENG
+Abhinandan Singh|PACE|29~|
+Kanishk Chouhan|SAR|20~|
+Vicky Ostwal|SPIN|24|
+Cameron Green|PAR|27|AUS
+Rinku Singh|MID|29|
+Sunil Narine|SAR|38|WI
+Varun Chakravarthy|SPIN|35|
+Ramandeep Singh|PAR|29|
+Harshit Rana|PACE|25|
+Angkrish Raghuvanshi|OPEN|21|
+Finn Allen|OPEN|27|NZ
+Vaibhav Arora|PACE|29|
+Rovman Powell|MID|33|WI
+Tim Seifert|WK|32|NZ
+Manish Pandey|MID|37|
+Anukul Roy|SAR|28|
+Kartik Tyagi|PACE|26|
+Prashant Solanki|SPIN|27~|
+Sarthak Ranjan|OPEN|30~|
+Saurabh Dubey|PACE|28~|
+Abhishek Sharma|OPEN|26|
+Aniket Verma|MID|24~|
+Brydon Carse|PACE|31|ENG
+Eshan Malinga|PACE|25~|SL
+Harsh Dubey|SAR|24~|
+Heinrich Klaasen|WK|35|SA
+Ishan Kishan|WK|28|
+Khaleel Ahmed|PACE|29|
+Krains Fuletra|SPIN|22~|
+Nathan Ellis|PACE|32|AUS
+Nitish Kumar Reddy|PAR|23|
+Pat Cummins|PACE|33|AUS
+Praful Hinge|PACE|24~|
+Sakib Hussain|PACE|22~|
+Salil Arora|WK|24~|
+Shivang Kumar|SAR|24~|
+Smaran Ravichandran|MID|23~|
+T Natarajan|PACE|35|
+Ashutosh Sharma|MID|28|
+Auqib Dar|PACE|30~|
+Axar Patel|SAR|33|
+David Miller|MID|37|SA
+KL Rahul|WK|34|
+Kyle Jamieson|PACE|32|NZ
+Lungi Ngidi|PACE|31|SA
+Madhav Tiwari|PAR|23~|
+Mukesh Kumar|PACE|33|
+Prithvi Shaw|OPEN|27|
+Rishabh Pant|WK|29|
+Sameer Rizvi|MID|23|
+Tripurana Vijay|SAR|25~|
+Tristan Stubbs|WK|27|SA
+Vipraj Nigam|SAR|22~|
+Zeeshan Ansari|SPIN|27~|
+Shreyas Iyer|MID|32|
+Prabhsimran Singh|WK|26|
+Shashank Singh|MID|35|
+Marcus Stoinis|PAR|37|AUS
+Marco Jansen|PAR|26|SA
+Harpreet Brar|SAR|31|
+Yuzvendra Chahal|SPIN|36|
+Azmatullah Omarzai|PAR|27|AFG
+Priyansh Arya|OPEN|26|
+Xavier Bartlett|PACE|28|AUS
+Musheer Khan|SAR|22|
+Suryansh Shedge|PAR|23~|
+Yash Thakur|PACE|28|
+Vijaykumar Vyshak|PACE|30|
+Vishnu Vinod|WK|33|
+Ben Dwarshuis|PAR|32|AUS
+Cooper Connolly|SAR|23|AUS
+Harnoor Singh|OPEN|25|
+Hardik Pandya|PAR|33|
+Yashasvi Jaiswal|OPEN|25|
+Vaibhav Sooryavanshi|OPEN|16|
+Riyan Parag|MID|25|
+Dhruv Jurel|WK|26|
+Ravindra Jadeja|SAR|38|
+Jofra Archer|PACE|32|ENG
+Mohammed Shami|PACE|36|
+Ravi Bishnoi|SPIN|26|
+Sandeep Sharma|PACE|33|
+Nandre Burger|PACE|31|SA
+Lhuan-dre Pretorius|WK|20~|SA
+Donovan Ferreira|SAR|28|SA
+Dasun Shanaka|PAR|35|SL
+Shubham Dubey|MID|32|
+Manimaran Siddharth|SPIN|28|
+Aman Rao Perala|OPEN|22~|
+Brijesh Sharma|PACE|24~|
+Sushant Mishra|PACE|26|
+Yash Raj Punja|SPIN|20~|
+Shubman Gill|OPEN|27|
+Sai Sudharsan|OPEN|25|
+Jos Buttler|WK|36|ENG
+Rashid Khan|SPIN|28|AFG
+Kagiso Rabada|PACE|31|SA
+Mohammed Siraj|PACE|33|
+Prasidh Krishna|PACE|31|
+Washington Sundar|SAR|27|
+Harshal Patel|PACE|36|
+Glenn Phillips|SAR|30|NZ
+Sai Kishore|SPIN|30|
+Jason Holder|PAR|35|WI
+Rahul Tewatia|SAR|33|
+Tom Banton|WK|28|ENG
+Arshad Khan|PAR|29|
+Anuj Rawat|WK|27|
+Gurnoor Brar|PACE|26~|
+Manav Suthar|SPIN|24|
+Nishant Sindhu|SAR|22|
+Kumar Kushagra|WK|22|
+Ashok Sharma|PACE|24~|
+Jayant Yadav|SAR|37|
+Nicholas Pooran|WK|31|WI
+Kuldeep Yadav|SPIN|32|
+Mitchell Marsh|PAR|35|AUS
+Aiden Markram|OPEN|32|SA
+Josh Inglis|WK|32|AUS
+Sam Curran|PAR|28|ENG
+Ayush Badoni|MID|27|
+Digvesh Rathi|SPIN|26~|
+Mayank Yadav|PACE|24|
+Abdul Samad|MID|25|
+Mohsin Khan|PACE|28|
+Shahbaz Ahmed|SAR|32|
+Prince Yadav|PACE|25~|
+Akash Singh|PACE|24|
+Arshin Kulkarni|PAR|22~|
+Akshat Raghuwanshi|MID|23~|
+Arjun Tendulkar|PAR|27|
+Mukul Choudhary|MID|22~|`;
+const MD={};META.split('\n').forEach(l=>{const[n,k,a,c]=l.split('|');MD[n]={k,age:parseInt(a),ae:a.includes('~'),c:c||'IND'}});
+// Base price slab from rating, for players who have no registered base (retained players)
+const baseFor=x=>x>=84?200:x>=80?150:x>=77?125:x>=74?100:x>=71?75:x>=68?50:x>=65?40:30;
 const TI=Object.fromEntries(TEAMS.map((t,i)=>[t.c,i]));
 const P=[];
-RET.split('\n').forEach(l=>{const[t,n,r,x,f]=l.split('|');P.push({i:P.length,n,r,x:+x,os:f.includes('*'),tr:f.includes('T'),t:TI[t],ret:1,b:0,c:f.includes('*')?'OS':'IND'})});
+RET.split('\n').forEach(l=>{const[t,n,r,x,f]=l.split('|');const m=MD[n];P.push({i:P.length,n,r,k:m.k,x:+x,os:f.includes('*'),tr:f.includes('T'),t:TI[t],ret:1,b:baseFor(+x),age:m.age,ae:m.ae,f:3,c:m.c})});
 const NRET=P.length;
 const SR={OPEN:'BAT',MID:'BAT',WK:'WK',PACE:'BOWL',SPIN:'BOWL',PAR:'AR',SAR:'AR'};
-POOL.split('\n').forEach(l=>{const[n,k,c,b,x,a,f,fp,note]=l.split('|');P.push({i:P.length,n,k,r:SR[k],c,b:+b,x:+x,age:+a,f:+f,fp:+fp,note:note||'',os:c!=='IND'})});
+POOL.split('\n').forEach(l=>{const[n,k,c,b,x,a,f,fp,note]=l.split('|');P.push({i:P.length,n,k,r:SR[k],c,b:+b,x:+x,age:+a,ae:+b<=30,f:+f,fp:+fp,note:note||'',os:c!=='IND'})});
 const SK={OPEN:'Top-order batter',MID:'Middle-order batter',WK:'Wicketkeeper',PACE:'Fast bowler',SPIN:'Spinner',PAR:'Pace all-rounder',SAR:'Spin all-rounder'};
 const FORM=['','Poor','Patchy','Steady','In form','Red hot'];
 // What each squad is short of, judged from its retained players and its releases. key: [count, priority 1-3]
@@ -831,6 +1019,12 @@ function value(t){
 
   // --- team personality variance (deterministic per team-player pair) ---
   v*=0.88+hash(p.i,t+S.seed%97)*0.24;
+  // record buy in the 2025 mega auction was ₹27 Cr: keep single buys in that range
+  v=Math.min(v,S.dyn?2500+Math.round(hash(t,p.i+S.seed%89)*500):3000);
+  // empty squads: after a big buy, the next star has to fit the money left per open slot
+  if(S.dyn)v=Math.min(v,S.purse[t]/Math.max(1,18-c.n)*4.2);
+  // a squad below the minimum 18 must fill up in the accelerated round with whoever it can afford
+  if(S.round===2&&c.n<18&&p.x>=60)v=Math.max(v,Math.min(p.b+inc(p.b)*2,S.purse[t]-reserve(c)));
 
   return Math.max(0,v);
 }
@@ -852,7 +1046,7 @@ function log(t,c){S.log.unshift({t,c});if(S.log.length>300)S.log.pop()}
 function hammer(quiet){
   const p=pl(),cu=S.cur;
   if(cu.hd)return;cu.hd=true;
-  if(cu.lead>=0){const bn=bestNeed(cu.lead,p);if(bn.key)S.needs[cu.lead][bn.key][0]--;S.sq[cu.lead].push({i:p.i,pr:cu.price});S.purse[cu.lead]-=cu.price;log(p.n+' sold to '+TEAMS[cu.lead].c+' for '+fmt(cu.price),'s')}
+  if(cu.lead>=0){const bn=bestNeed(cu.lead,p);if(!S.dyn&&bn.key)S.needs[cu.lead][bn.key][0]--;S.sq[cu.lead].push({i:p.i,pr:cu.price});if(S.dyn)S.needs[cu.lead]=calcNeeds(cu.lead);S.purse[cu.lead]-=cu.price;log(p.n+' sold to '+TEAMS[cu.lead].c+' for '+fmt(cu.price),'s')}
   else{if(S.round===1&&S.acc)S.unsold.push(p.i);log(p.n+' unsold at '+fmt(p.b),'u')}
   if(quiet){advance();return}
   stampOn=true;const st=$('stamp');
@@ -926,12 +1120,24 @@ function roleCols(list,tag){
 }
 const retTag=e=>{const p=P[e.i];return kept(e)?(p.tr&&!e.pr?'<span class="rt t">Traded in</span>':'<span class="rt">Retained'+(e.pr?' '+fmt(e.pr):'')+'</span>'):`<span class="rt b nw">${fmt(e.pr)}</span>`};
 function pickRender(){
-  $('tgrid').innerHTML=TEAMS.map((t,i)=>{const r=retOf(i),os=r.filter(p=>p.os).length;return`<button class="tcard${i===pick?' sel':''}" data-t="${i}" style="background:${t.p};color:${txt(t)};--t2:${t.s}"><span class="cd">${t.c}</span><small>${t.n}</small><span class="pm">${fmt(t.m)} · ${25-r.length} slots (${8-os} os)</span></button>`}).join('');
-  $('startBtn').disabled=pick<0;$('startBtn').textContent=pick<0?'Choose a team':'Enter the auction as '+TEAMS[pick].c;
-  if(pick>=0){const r=retOf(pick),os=r.filter(p=>p.os).length;
-    $('pvH').textContent=TEAMS[pick].n+' squad';
-    $('pvP').textContent=`${r.length} players retained (${os} overseas). ${fmt(TEAMS[pick].m)} to spend on up to ${25-r.length} players, at most ${8-os} of them overseas.`;
-    $('pvN').innerHTML=needsHtml(NEEDS[TEAMS[pick].c]);$('pvR').innerHTML=roleCols(r.map(p=>({i:p.i,pr:0})),retTag);
+  const mode=window._gameMode||'official';
+  const card=i=>{if(mode==='fresh')return'₹120 Cr · 25 slots (8 os)';if(mode==='retain')return'₹120 Cr · keep up to 5';const r=retOf(i),os=r.filter(p=>p.os).length;return`${fmt(TEAMS[i].m)} · ${25-r.length} slots (${8-os} os)`};
+  $('tgrid').innerHTML=TEAMS.map((t,i)=>`<button class="tcard${i===pick?' sel':''}" data-t="${i}" style="background:${t.p};color:${txt(t)};--t2:${t.s}"><span class="cd">${t.c}</span><small>${t.n}</small><span class="pm">${card(i)}</span></button>`).join('');
+  $('startBtn').disabled=pick<0;$('startBtn').textContent=pick<0?'Choose a team':(mode==='retain'?'Pick retentions for ':'Enter the auction as ')+TEAMS[pick].c;
+  if(pick>=0){const r=retOf(pick),os=r.filter(p=>p.os).length,rate=e=>`<span class="rt">${P[e.i].x} · ${P[e.i].age}y</span>`;
+    if(mode==='fresh'){
+      $('pvH').textContent=TEAMS[pick].n+': empty squad';
+      $('pvP').textContent=`₹120 Cr to build a squad of up to 25, at most 8 overseas. Every player goes into the pool, including these ${r.length} from the 2026 squad.`;
+      $('pvN').innerHTML=needsHtml(needsFor([]));$('pvR').innerHTML=roleCols(r.map(p=>({i:p.i,pr:0})),rate);
+    }else if(mode==='retain'){
+      $('pvH').textContent=TEAMS[pick].n+': choose up to 5 to keep';
+      $('pvP').textContent=`Retentions cost ₹18, 14, 11, 8 and 6 Cr from a ₹120 Cr purse. Everyone you do not keep goes into the auction pool.`;
+      $('pvN').innerHTML='';$('pvR').innerHTML=roleCols(r.map(p=>({i:p.i,pr:0})),rate);
+    }else{
+      $('pvH').textContent=TEAMS[pick].n+' squad';
+      $('pvP').textContent=`${r.length} players retained (${os} overseas). ${fmt(TEAMS[pick].m)} to spend on up to ${25-r.length} players, at most ${8-os} of them overseas.`;
+      $('pvN').innerHTML=needsHtml(NEEDS[TEAMS[pick].c]);$('pvR').innerHTML=roleCols(r.map(p=>({i:p.i,pr:0})),retTag);
+    }
   }else{$('pvP').textContent='Each card shows the purse left and the open slots. Select one to see every retained and traded-in player.';$('pvR').innerHTML='';$('pvN').innerHTML=''}
   $('trades').innerHTML=TRADES.map(([n,a,b])=>`<li><b>${esc(n)}</b> <span class="muted">${a?a+' → ':'to '}</span>${b}</li>`).join('');
   let sv=null;try{sv=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
@@ -947,9 +1153,9 @@ function render(){
   $('setLbl').textContent=S.setOf[p.i];$('lotLbl').textContent=(S.lot+1)+' of '+S.order.length;
   $('lotno').textContent='Lot '+(S.lot+1)+' · '+S.setOf[p.i]+' set';
   $('pname').textContent=p.n;
-  $('ptags').innerHTML=`<span class="tag">${SK[p.k]}</span><span class="tag${p.os?' os':''}">${p.os?'Overseas · ':''}${p.c}</span>${p.b<=30?'<span class="tag">Uncapped</span>':''}`;
+  $('ptags').innerHTML=`<span class="tag">${SK[p.k]}</span><span class="tag${p.os?' os':''}">${p.os?'Overseas · ':''}${p.c}</span>${p.b<=30&&!p.ret?'<span class="tag">Uncapped</span>':''}`;
   {const nb=TEAMS.map((T,t)=>t).filter(t=>{const k=bestNeed(t,p).key;return k&&k.split('_')[0]===p.k&&canBid(t,p.b)});
-  $('pinfo').innerHTML=`<div><span class="muted">Age</span> <b>${p.b<=30?'~':''}${p.age}</b> <span class="muted">Form</span> <b>${FORM[p.f]}</b> <span class="muted">Expected</span> <b class="${p.fp<p.b?'unsold':''}">${estimate(p)}</b></div>${p.note?`<div class="note">${esc(p.note)}</div>`:''}<div class="nb"><span class="muted">Teams short of this kind of player:</span> ${nb.length?nb.map(chip).join(' '):'<span class="muted">none</span>'}</div>`}
+  $('pinfo').innerHTML=`<div><span class="muted">Age</span> <b>${p.ae?'~':''}${p.age}</b> <span class="muted">Form</span> <b>${FORM[p.f]}</b> <span class="muted">Expected</span> <b class="${p.fp<p.b?'unsold':''}">${estimate(p)}</b></div>${p.note?`<div class="note">${esc(p.note)}</div>`:''}<div class="nb"><span class="muted">Teams short of this kind of player:</span> ${nb.length?nb.map(chip).join(' '):'<span class="muted">none</span>'}</div>`}
   $('prb').style.width=((p.x-60)/40*100)+'%';$('pr').textContent=p.x;
   $('amt').textContent=fmt(cu.price);
   $('who').innerHTML=cu.lead<0?'<span class="muted">Base price, no bids yet</span>':(cu.lead===me?'<span style="color:var(--go)">You lead</span>':chip(cu.lead)+' '+esc(TEAMS[cu.lead].n));
@@ -1012,31 +1218,46 @@ $('startBtn').addEventListener('click',()=>{
 // Players who were retained have no auction data: give them a base, an expected price by rating, form and age
 function fillP(p){
   if(!p.k){var rk={'BAT':'OPEN','BOWL':'PACE','AR':'PAR','WK':'WK'};p.k=rk[p.r]||p.r}
-  if(!p.b||p.b<=0)p.b=200;
-  if(!p.fp)p.fp=Math.round(Math.max(150,Math.pow(Math.max(0,p.x-62)/28,2)*2200)/5)*5;
-  if(!p.age)p.age=28;
+  if(!p.b||p.b<=0)p.b=baseFor(p.x);
+  if(!p.fp)p.fp=Math.round(Math.min(2300,Math.max(p.b*1.2,Math.pow(Math.max(0,p.x-62)/28,2)*2200))/5)*5;
+  if(!p.age&&MD[p.n])p.age=MD[p.n].age;
   if(!p.f)p.f=3;
   if(!p.note)p.note='';
   if(!p.c)p.c=p.os?'OS':'IND';
 }
 function newGameFresh(team){
   const FULL=12000;
-  const pool=P.slice();
-  const order=[],setOf={};
-  const grp=[['₹2 Cr base',pool.filter(p=>p.b>=200||p.ret)]];
-  const cap=pool.filter(p=>!p.ret&&p.b>30&&p.b<200);
-  [['Batters','BAT'],['Wicketkeepers','WK'],['All-rounders','AR'],['Bowlers','BOWL']].forEach(([n,r])=>grp.push([n,cap.filter(p=>p.r===r)]));
-  grp.push(['Uncapped',pool.filter(p=>!p.ret&&p.b<=30)]);
-  grp.forEach(([n,a])=>{a.slice().sort(()=>Math.random()-.5).forEach(p=>{
-    if(!p.k){var rk={'BAT':'OPEN','BOWL':'PACE','AR':'PAR','WK':'WK'};p.k=rk[p.r]||p.r}
-    if(!p.b||p.b<=0)p.b=200;
-    fillP(p);
-    order.push(p.i);setOf[p.i]=n;
-  })});
-  S={v:3,team,purse0:TEAMS.map(()=>FULL),purse:TEAMS.map(()=>FULL),sq:TEAMS.map(()=>[]),order,setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:TEAMS.map(T=>JSON.parse(JSON.stringify(NEEDS[T.c])))};
+  P.forEach(fillP);
+  const{order,setOf}=marqueeSets(P.slice());
+  S={v:3,team,dyn:1,purse0:TEAMS.map(()=>FULL),purse:TEAMS.map(()=>FULL),sq:TEAMS.map(()=>[]),order,setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:[]};
+  S.needs=TEAMS.map((_,t)=>calcNeeds(t));
   S.xi0=TEAMS.map(()=>40);
   view=team;startLot();
 }
+// Mega-auction order: two marquee sets of the six best ₹2 Cr players, then sets by base-price slab
+// (highest first) and role. Inside a set the better players come first, with a little shuffle.
+function marqueeSets(pool){
+  const q={};pool.forEach(p=>q[p.i]=p.x+Math.random()*2.5);
+  const srt=a=>a.slice().sort((a,b)=>q[b.i]-q[a.i]);
+  const order=[],setOf={},put=(n,a)=>a.forEach(p=>{order.push(p.i);setOf[p.i]=n});
+  const top=srt(pool.filter(p=>p.b>=200)).slice(0,12),inM=new Set(top.map(p=>p.i));
+  put('Marquee 1',top.slice(0,6));put('Marquee 2',top.slice(6));
+  const rest=pool.filter(p=>!inM.has(p.i));
+  const TIERS=[['₹2 Cr',p=>p.b>=200],['₹1–1.5 Cr',p=>p.b>=100&&p.b<200],['₹50–75 L',p=>p.b>=50&&p.b<100],['₹30–40 L',p=>p.b<50]];
+  const ROLES=[['Batters',p=>p.k==='OPEN'||p.k==='MID'],['Wicketkeepers',p=>p.k==='WK'],['All-rounders',p=>p.k==='PAR'||p.k==='SAR'],['Fast bowlers',p=>p.k==='PACE'],['Spinners',p=>p.k==='SPIN']];
+  TIERS.forEach(([tn,tf])=>ROLES.forEach(([rn,rf])=>{const a=srt(rest.filter(p=>tf(p)&&rf(p)));if(a.length)put(rn+' '+tn,a)}));
+  return{order,setOf};
+}
+// A balanced 22-man core (8 overseas). A team's needs are whatever its squad is still short of.
+const TGT={OPEN_in:2,OPEN_os:1,MID_in:3,MID_os:1,WK_in:1,WK_os:1,PACE_in:4,PACE_os:2,SPIN_in:2,SPIN_os:1,PAR_in:1,PAR_os:1,SAR_in:1,SAR_os:1};
+function needsFor(ps){
+  const left=Object.assign({},TGT),rest=[];
+  ps.forEach(p=>{const k=p.k+'_'+(p.os?'os':'in');if(left[k]>0)left[k]--;else rest.push(p)});
+  rest.forEach(p=>{let bk=null,bf=0;for(const k in left){if(left[k]<=0)continue;const[sk,o]=k.split('_');if((o==='os')!==p.os)continue;const f=fit(p.k,sk);if(f>bf){bf=f;bk=k}}if(bk&&bf>=0.7)left[bk]--});
+  const N={};for(const k in left)if(left[k]>0)N[k]=[left[k],TGT[k]-left[k]===0?3:left[k]>=2?2:1];
+  return N;
+}
+const calcNeeds=t=>needsFor(S.sq[t].map(e=>P[e.i]));
 $('resumeBtn').addEventListener('click',()=>{try{if(restore(JSON.parse(localStorage.getItem(KEY)),false)){paused=false;show()}}catch(e){}});
 $('bidBtn').addEventListener('click',()=>{if(!S||stampOn)return;const a=nextBid();if(S.cur.lead!==S.team&&canBid(S.team,a)){bid(S.team);log('You bid '+fmt(a)+' for '+pl().n,'h')}});
 $('simBtn').addEventListener('click',()=>{if(!S||stampOn)return;let g=0;while(g++<400&&aiStep()){}S.cur.clock=0;hammer(false)});
@@ -1083,7 +1304,7 @@ window._auctionAPI={
   getState:function(){return S},
   bestNeed:bestNeed,canBid:canBid,
   fmt:fmt,esc:esc,needLabel:needLabel,
-  setMode:function(m){window._gameMode=m},
+  setMode:function(m){window._gameMode=m;if(!S)pickRender()},
   onResults:function(fn){_resultsCbs.push(fn)},
   xi:xi,
   reset:function(){S=null;pick=-1;try{localStorage.removeItem(KEY)}catch(e){}},
@@ -1105,14 +1326,7 @@ window._auctionAPI={
     var pool=P.filter(function(p){return !kept[p.i]});
     // Give retained players base price info if missing
     pool.forEach(fillP);
-    var order=[],setOf={};
-    var grp=[['₹2 Cr base',pool.filter(function(p){return p.b>=200})]];
-    var cap=pool.filter(function(p){return p.b>30&&p.b<200});
-    [['Batters','BAT'],['Wicketkeepers','WK'],['All-rounders','AR'],['Bowlers','BOWL']].forEach(function(pair){
-      grp.push([pair[0],cap.filter(function(p){return p.r===pair[1]})]);
-    });
-    grp.push(['Uncapped',pool.filter(function(p){return p.b<=30})]);
-    grp.forEach(function(pair){pair[1].slice().sort(function(){return Math.random()-.5}).forEach(function(p){order.push(p.i);setOf[p.i]=pair[0]})});
+    var ms=marqueeSets(pool),order=ms.order,setOf=ms.setOf;
     // Build squads and purses
     var squads=TEAMS.map(function(){return[]});
     var purses=TEAMS.map(function(){return fullPurse});
@@ -1122,7 +1336,8 @@ window._auctionAPI={
         purses[t]-=costs[idx]||0;
       });
     });
-    S={v:3,team:pick,purse0:purses.slice(),purse:purses,sq:squads,order:order,setOf:setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:TEAMS.map(function(T){return JSON.parse(JSON.stringify(NEEDS[T.c]))})};
+    S={v:3,team:pick,dyn:1,purse0:purses.slice(),purse:purses,sq:squads,order:order,setOf:setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:[]};
+    S.needs=TEAMS.map(function(_,t){return calcNeeds(t)});
     S.xi0=TEAMS.map(function(_,t){return xi(t).sc});
     view=pick;startLot();show();
   }
@@ -1140,9 +1355,9 @@ Object.defineProperty(window,'_auctionState',{get:function(){return S}});
 if(typeof window._extrasReady==='function')window._extrasReady(window._auctionAPI);
 }
 </script>
-<script src="extras.js?v=202612121854"></script>
-<script src="tournament.js?v=202612121854"></script>
-<script src="tracking.js?v=202612121854"></script>
+<script src="extras.js?v=202612131200"></script>
+<script src="tournament.js?v=202612131200"></script>
+<script src="tracking.js?v=202612131200"></script>
 <script>
 // Wire up tracking to game events
 (function(){
