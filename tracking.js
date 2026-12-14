@@ -9,14 +9,24 @@ var q=[];
 function post(table,data){
   return fetch(SUPA_URL+'/rest/v1/'+table,{
     method:'POST',
-    headers:{'Content-Type':'application/json','apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Prefer':'return=representation'},
+    headers:{'Content-Type':'application/json','apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Prefer':'return=minimal'},
     body:JSON.stringify(data)
-  }).then(function(r){return r.json()}).catch(function(){});
+  }).then(function(r){return r.ok}).catch(function(){return false});
 }
 
+// The browser makes the session id itself: the site can only write to the tables, never read them back.
+function uuid(){
+  try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+  var b=new Uint8Array(16);try{crypto.getRandomValues(b)}catch(e){for(var i=0;i<16;i++)b[i]=Math.floor(Math.random()*256)}
+  b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+  var h=Array.prototype.map.call(b,function(x){return(x<16?'0':'')+x.toString(16)}).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
 function initSession(mode,teamCode,teamName,clockSpeed){
   var lang='';try{lang=navigator.language||''}catch(e){}
+  var id=uuid();
   return post('ipl_sessions',{
+    id:id,
     mode:mode||'official',
     team_code:teamCode||null,
     team_name:teamName||null,
@@ -26,9 +36,9 @@ function initSession(mode,teamCode,teamName,clockSpeed){
     screen_h:screen.height||0,
     referrer:(document.referrer||'').slice(0,500),
     country:lang.split('-')[1]||lang||null
-  }).then(function(rows){
-    if(rows&&rows[0]&&rows[0].id){
-      sessionId=rows[0].id;
+  }).then(function(ok){
+    if(ok){
+      sessionId=id;
       q.forEach(function(fn){fn()});
       q=[];
     }
