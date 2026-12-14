@@ -502,23 +502,58 @@ function renderCard(f){
 }
 function ballChip(b){return b==='wd'||b==='nb'?'<span class="ball d">'+b+'</span>':b==='W'?'<span class="ball w">W</span>':b===6?'<span class="ball b6">6</span>':b===4?'<span class="ball b4">4</span>':'<span class="ball r">'+b+'</span>'}
 function roleTag(p){var q=pl(p);return (API.RN[q.r]||q.r)+(q.os?' · overseas':'')}
+// ---- team selection: three lists (XI in batting order, subs, bench). Tap two players to swap them. ----
+var pickSel=null;
+function where(sel,p){var i=sel.xi.indexOf(p);if(i>=0)return['xi',i];i=sel.subs.indexOf(p);if(i>=0)return['subs',i];return['bench',-1]}
+function swapPick(m,a,b){
+  var sel=m.sel,wa=where(sel,a),wb=where(sel,b);
+  if(wa[0]==='bench'&&wb[0]==='bench'){pickSel=b;return}
+  var xi=sel.xi.slice(),subs=sel.subs.slice(),L={xi:xi,subs:subs};
+  if(wa[0]!=='bench')L[wa[0]][wa[1]]=b;
+  if(wb[0]!=='bench')L[wb[0]][wb[1]]=a;
+  if(osCount(xi)>4){m.selMsg='That swap would put 5 overseas players in the XI. Only 4 can play.';return}
+  sel.xi=xi;sel.subs=subs;
+  m.selMsg=wa[0]==='xi'&&wb[0]==='xi'?'Swapped '+pl(a).n+' and '+pl(b).n+' in the batting order.':'Swapped '+pl(a).n+' and '+pl(b).n+'.';
+}
+function movePick(m,p,to){
+  var sel=m.sel,w=where(sel,p);m.selMsg='';
+  if(w[0]===to)return;
+  if(to==='xi'){if(sel.xi.length>=11){pickSel=p;m.selMsg='Your XI is full. Now tap the XI player you want '+pl(p).n+' to replace.';return}
+    if(pl(p).os&&osCount(sel.xi)>=4){m.selMsg='Only 4 overseas players can play. Take one out first, or tap an overseas player in the XI to swap.';pickSel=p;return}}
+  if(to==='subs'&&sel.subs.length>=5){pickSel=p;m.selMsg='You already have 5 subs. Now tap the sub you want '+pl(p).n+' to replace.';return}
+  if(w[0]!=='bench')sel[w[0]].splice(w[1],1);
+  if(to!=='bench')sel[to].push(p);
+}
 function renderSelect(m){
-  var sel=m.sel,ids=squad(T.me).map(function(e){return e.i});
-  ids.sort(function(a,b){return BR[pl(a).r]-BR[pl(b).r]||eff(b)-eff(a)});
+  var sel=m.sel,ids=squad(T.me).map(function(e){return e.i}),isRep={};
+  squad(T.me).forEach(function(e){if(e.rep)isRep[e.i]=1});
+  var bench=ids.filter(function(p){return!out(p)&&sel.xi.indexOf(p)<0&&sel.subs.indexOf(p)<0}).sort(function(a,b){return BR[pl(a).r]-BR[pl(b).r]||eff(b)-eff(a)});
+  var un=ids.filter(function(p){return out(p)&&sel.xi.indexOf(p)<0&&sel.subs.indexOf(p)<0});
   var os=osCount(sel.xi),wk=sel.xi.filter(function(p){return pl(p).r==='WK'}).length,bw=sel.xi.filter(function(p){return pl(p).r==='BOWL'||pl(p).r==='AR'}).length;
   var ok=sel.xi.length===11&&os<=4;
-  var checks='<div class="selchecks"><span class="'+(sel.xi.length===11?'ok':'hurt')+'">XI '+sel.xi.length+'/11</span><span class="'+(os<=4?'ok':'hurt')+'">Overseas '+os+'/4</span><span class="'+(wk?'ok':'warn')+'">Keepers '+wk+'</span><span class="'+(bw>=5?'ok':'warn')+'">Bowling options '+bw+'</span><span class="'+(sel.subs.length===5?'ok':'warn')+'">Subs '+sel.subs.length+'/5</span></div>';
-  var warn=!wk?'No wicketkeeper picked: someone else will keep.':bw<5?'Fewer than 5 bowling options: part-timers will have to bowl.':'';
-  var h='<p class="lv-banner">'+esc(m.msg)+' '+(m.batFirst===T.me?'You bat first.':'You bowl first.')+'</p><h2>Pick your XI and 5 substitutes</h2>'+checks+(m.selMsg?'<p class="hurt">'+esc(m.selMsg)+'</p>':warn?'<p class="warn">'+warn+'</p>':'')+
-    '<div class="selgrid"><div><div class="scroll"><table class="sel"><thead><tr><th>Player</th><th class="n">Rating</th><th>Form</th><th></th><th></th></tr></thead><tbody>'+
-    ids.map(function(p){var o=out(p),inX=sel.xi.indexOf(p)>=0,inS=sel.subs.indexOf(p)>=0;
-      return '<tr class="'+(o?'dim':'')+'"><td><b>'+esc(pl(p).n)+'</b><br><span class="muted">'+roleTag(p)+'</span>'+(o?'<br>'+status(p):'')+'</td><td class="n">'+eff(p)+'</td><td>'+formDots(p)+'</td>'+
-      (o?'<td colspan="2" class="muted">Unavailable</td>':'<td><button class="tg'+(inX?' on':'')+'" data-xi="'+p+'">XI</button></td><td><button class="tg sub'+(inS?' on':'')+'" data-subp="'+p+'">Sub</button></td>')+'</tr>'}).join('')+
-    '</tbody></table></div></div><div><h3>Batting order</h3><ol class="border">'+sel.xi.map(function(p,i){return '<li><span><b>'+esc(pl(p).n)+'</b> <span class="muted">'+roleTag(p)+'</span></span><span><button data-up="'+i+'" '+(i?'':'disabled')+'>↑</button><button data-down="'+i+'" '+(i<sel.xi.length-1?'':'disabled')+'>↓</button></span></li>'}).join('')+'</ol>'+
-    '<h3 style="margin-top:12px">Substitutes</h3><ul class="border">'+(sel.subs.length?sel.subs.map(function(p){return '<li><span><b>'+esc(pl(p).n)+'</b> <span class="muted">'+roleTag(p)+'</span></span></li>'}).join(''):'<li class="muted">None picked</li>')+'</ul>'+
-    '<p class="muted" style="font-size:14px">'+(os>=4?'Your XI has 4 overseas players, so only an Indian substitute can be your Impact Player.':'With fewer than 4 overseas in your XI, any substitute can be your Impact Player.')+'</p></div></div>'+
-    '<div class="nbtns"><button data-act="autosel">Auto-pick best XI</button><button class="go" data-act="confirmsel" '+(ok?'':'disabled')+'>Confirm team and start</button></div>';
-  return h;
+  var pill=function(c,t){return '<span class="'+c+'">'+t+'</span>'};
+  var checks='<div class="selchecks">'+pill(sel.xi.length===11?'ok':'hurt','XI '+sel.xi.length+'/11')+pill(os<=4?'ok':'hurt','Overseas '+os+'/4')+pill(wk?'ok':'warn','Keeper '+(wk?'✓':'✗'))+pill(bw>=5?'ok':'warn','Bowlers '+bw+'/5+')+pill(sel.subs.length===5?'ok':'warn','Subs '+sel.subs.length+'/5')+'</div>';
+  var warn=!wk?'No wicketkeeper in the XI: someone else will keep.':bw<5?'Fewer than 5 bowling options: part-timers will have to bowl.':'';
+  var RI={BAT:'🏏',WK:'🧤',AR:'⭐',BOWL:'⚾'};
+  var row=function(p,w,i){
+    var q=pl(p),o=out(p),btn=function(attrs,t,cls,ttl){return '<button class="'+(cls||'')+'" '+attrs+(ttl?' title="'+ttl+'"':'')+'>'+t+'</button>'},acts='';
+    if(w==='xi')acts=btn('data-up="'+i+'"'+(i?'':' disabled'),'↑','sm','Bat higher')+btn('data-down="'+i+'"'+(i<sel.xi.length-1?'':' disabled'),'↓','sm','Bat lower')+btn('data-mv="'+p+'" data-to="bench"','✕','sm','Drop to bench');
+    else if(w==='subs')acts=btn('data-mv="'+p+'" data-to="xi"','+ XI','sm')+btn('data-mv="'+p+'" data-to="bench"','✕','sm','Drop to bench');
+    else if(w==='bench')acts=btn('data-mv="'+p+'" data-to="xi"','+ XI','sm add')+btn('data-mv="'+p+'" data-to="subs"','+ Sub','sm');
+    return '<div class="pk'+(pickSel===p?' on':'')+(o?' dim':'')+'">'+
+      (w==='out'?'<div class="pk-main">':'<button class="pk-main" data-tap="'+p+'" title="Tap, then tap another player to swap">')+
+      (w==='xi'?'<span class="pk-n">'+(i+1)+'</span>':'<span class="pk-n ic">'+RI[q.r]+'</span>')+
+      '<span class="pk-nm"><b>'+esc(q.n)+'</b><small>'+(API.RN[q.r]||q.r)+(isRep[p]?' · <i class="rep">replacement signing</i>':'')+(o?' · '+status(p):'')+'</small></span>'+
+      (q.os?'<span class="osb">OS</span>':'')+'<span class="pk-r">'+eff(p)+'</span>'+formDots(p)+
+      (w==='out'?'</div>':'</button>')+'<span class="pk-act">'+acts+'</span></div>'};
+  var list=function(title,arr,w,empty){return '<div class="pkl"><h3>'+title+'</h3>'+(arr.length?arr.map(function(p,i){return row(p,w,i)}).join(''):'<p class="muted pk-empty">'+empty+'</p>')+'</div>'};
+  var hint=pickSel!=null?'<p class="pk-hint on"><b>'+esc(pl(pickSel).n)+'</b> selected. Tap another player to swap them, or tap again to cancel.</p>':'<p class="pk-hint">Tip: tap any two players to swap them. Swapping two XI players changes the batting order.</p>';
+  var btns='<div class="nbtns pk-top"><button data-act="autosel">Auto-pick best XI</button><button class="go" data-act="confirmsel" '+(ok?'':'disabled')+'>'+(ok?'Confirm team and start':'Pick 11 players to continue')+'</button></div>';
+  return '<p class="lv-banner">'+esc(m.msg)+' '+(m.batFirst===T.me?'You bat first.':'You bowl first.')+'</p><h2>Pick your XI and 5 substitutes</h2>'+
+    '<div class="pk-bar">'+checks+btns+'</div>'+(m.selMsg?'<p class="warn">'+esc(m.selMsg)+'</p>':warn?'<p class="warn">'+warn+'</p>':'')+hint+
+    '<div class="selgrid">'+list('Playing XI · batting order',sel.xi,'xi','No one picked yet. Use “+ XI” on the bench, or Auto-pick.')+
+    '<div>'+list('Substitutes (Impact Player options)',sel.subs,'subs','No subs picked.')+list('Bench',bench,'bench','Everyone available is in your XI or subs.')+(un.length?list('Unavailable',un,'out',''):'')+
+    '<p class="muted" style="font-size:13px">'+(os>=4?'4 overseas in your XI, so only an Indian sub can be your Impact Player.':'Any sub can be your Impact Player.')+'</p></div></div>';
 }
 function impactAllowed(m){
   var L=m.lu[T.me];if(!L||L.imp||!L.subs.some(function(p){return canSubIn(T.me,p)}))return false;
@@ -658,7 +693,7 @@ function deliver(m,inn,bp,wp,o,me,note){
 }
 function toSelect(m){
   var sheet=teamSheet(T.me);
-  m.sel={xi:sheet.xi.slice(),subs:sheet.subs.slice()};m.selMsg='';m.phase='select';
+  m.sel={xi:sheet.xi.slice(),subs:sheet.subs.slice()};m.selMsg='';m.phase='select';pickSel=null;
 }
 $('hcContent').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||b.disabled)return;
@@ -677,7 +712,9 @@ $('hcContent').addEventListener('click',function(e){
     else{if(inS>=0)sel.subs.splice(inS,1);else if(sel.subs.length>=5)m.selMsg='You can name only 5 substitutes.';else{sel.subs.push(p);if(inX>=0)sel.xi.splice(inX,1)}}
     render();return;
   }
-  if(d.up||d.down){var a=m.sel.xi,i=+(d.up||d.down),j=d.up?i-1:i+1,t=a[i];a[i]=a[j];a[j]=t;render();return}
+  if(d.tap){var tp=+d.tap;m.selMsg='';if(pickSel==null)pickSel=tp;else if(pickSel===tp)pickSel=null;else{var a0=pickSel;pickSel=null;swapPick(m,a0,tp)}render();return}
+  if(d.mv){var mp=+d.mv;pickSel=null;movePick(m,mp,d.to);render();return}
+  if(d.up||d.down){pickSel=null;var a=m.sel.xi,i=+(d.up||d.down),j=d.up?i-1:i+1,t=a[i];a[i]=a[j];a[j]=t;render();return}
   if(d.impin){m.imp.inn=+d.impin;render();return}
   if(d.impout){m.imp.out=+d.impout;render();return}
   var act=d.act;
@@ -694,7 +731,7 @@ $('hcContent').addEventListener('click',function(e){
     save();render();
   }
   else if(act==='choose'){m.tossC=d.v;m.batFirst=d.v==='bat'?T.me:oth(m,T.me);m.msg='You won the toss and chose to '+d.v+' first.';toSelect(m);save();render()}
-  else if(act==='autosel'){var sh=autoXI(avail(T.me));m.sel={xi:sh.xi,subs:sh.subs};m.selMsg='';render()}
+  else if(act==='autosel'){pickSel=null;var sh=autoXI(avail(T.me));m.sel={xi:sh.xi,subs:sh.subs};m.selMsg='';render()}
   else if(act==='confirmsel'){
     T.myXI=m.sel.xi.slice();T.mySubs=m.sel.subs.slice();
     m.lu[T.me]=mkLU({xi:m.sel.xi,subs:m.sel.subs});delete m.sel;

@@ -165,6 +165,28 @@ tr.dim td{opacity:.55}
 .selchecks{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px;font-weight:600}
 .selgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:10px}
 table.sel td{vertical-align:middle;padding:6px}
+.pk-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5;background:var(--s1);padding:8px 0;margin:6px 0}
+.pk-bar .selchecks{margin:0}.pk-top{margin:0!important}
+.pkl{margin-bottom:14px}.pkl h3{margin:0 0 6px}
+.pk{display:flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:10px;margin-bottom:6px;background:#ffffff06}
+.pk.on{border-color:var(--go);background:color-mix(in srgb,var(--go) 14%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--go) 40%,transparent)}
+.pk.dim{opacity:.55}
+.pk-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 10px;text-align:left;color:inherit;min-height:48px;cursor:pointer;font:inherit}
+div.pk-main{cursor:default}
+.pk-n{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font-weight:800;font-size:14px}
+.pk-n.ic{background:none;font-size:16px}
+.pk-nm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.pk-nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-nm small{color:var(--mut);font-size:12px}
+.pk-nm .rep{color:#7cc4ff;font-style:normal}
+.pk-r{font-weight:800;min-width:24px;text-align:right}
+.osb{font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--warn);color:#111}
+.pk-act{display:flex;gap:4px;padding-right:8px}
+.pk-act .sm{min-height:36px;min-width:36px;padding:0 10px;font-size:14px}
+.pk-act .add{background:var(--go);border-color:var(--go);color:#062}
+.pk-hint{font-size:13px;color:var(--mut);margin:4px 0 8px}.pk-hint.on{color:var(--go)}
+.pk-empty{font-size:14px;margin:4px 0}
+@media(max-width:520px){.pk .fdots{display:none}.pk-main{padding:6px 8px;gap:8px}.pk-act .sm{min-width:34px;padding:0 8px}}
 .tg{min-height:36px;padding:0 12px}
 .tg.on{background:var(--go);border-color:var(--go);color:#fff}
 .tg.sub.on{background:var(--warn);border-color:var(--warn);color:#111}
@@ -197,6 +219,22 @@ ul.border{list-style:none;padding-left:0}
 .rt{color:var(--mut);font-size:13px}
 .rt.t{color:var(--warn)}
 .rt.b{color:var(--bid);font-weight:700;font-size:14px}
+.rt.a{color:#7cc4ff;font-weight:700;font-size:13px}
+.amtog{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);cursor:pointer;white-space:nowrap}
+.amtog input{width:18px;height:18px;accent-color:var(--go)}
+.skiphint{margin:-8px 0 14px;font-size:13px;color:var(--mut)}
+#feed li.me{color:#7cc4ff;font-weight:700}
+/* phone: compact top bar and a bid bar fixed to the bottom of the screen */
+@media(max-width:860px){
+ .top{gap:8px 12px}.top .stat b{font-size:18px}.top button,.top select{min-height:38px;padding:4px 10px;font-size:14px}
+ #room:not(.hide) .acts{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--ln);backdrop-filter:blur(6px)}
+ #room:not(.hide) .bidbtn{min-height:52px;font-size:22px}
+ #room:not(.hide) .acts{flex-wrap:nowrap}
+ #room:not(.hide) .bidbtn{flex:1 1 auto}
+ #room:not(.hide) #simBtn{flex:0 0 112px;font-size:13px;line-height:1.15;padding:4px 8px}
+ .pk-bar{position:static}.pk-bar .selchecks{gap:4px 12px;font-size:14px}.pk-top{width:100%}.pk-top button{flex:1}
+ body:has(#room:not(.hide)){padding-bottom:84px}
+}
 .pinfo{margin-top:10px;font-size:15px;display:grid;gap:4px}
 .pinfo b{margin-right:10px}
 .pinfo b.unsold{color:var(--warn)}
@@ -332,10 +370,12 @@ tr.me td{color:var(--go);font-weight:700}
     <label class="nw" for="speed" style="font-size:14px;color:var(--mut)">Speed <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
     <button id="pauseBtn">Pause</button>
     <button id="listBtn">Player list</button>
-    <button id="skipBtn">Skip set</button>
+    <button id="skipBtn" title="The AI teams auction the rest of this set">Skip set</button>
     <select id="jump" aria-label="Jump to set"></select>
-    <button id="autoBtn">Auto-finish</button>
+    <button id="autoBtn" title="The AI teams auction every remaining lot">Auto-finish</button>
+    <label class="amtog" for="optAutoMe" title="When on, Skip set, Jump and Auto-finish also bid for your team using the AI's judgement"><input type="checkbox" id="optAutoMe"> AI bids for me when I skip</label>
   </div>
+  <p class="skiphint" id="skipHint"></p>
   <div class="room">
     <div class="panel block" id="block">
       <div>
@@ -1046,7 +1086,7 @@ function log(t,c){S.log.unshift({t,c});if(S.log.length>300)S.log.pop()}
 function hammer(quiet){
   const p=pl(),cu=S.cur;
   if(cu.hd)return;cu.hd=true;
-  if(cu.lead>=0){const bn=bestNeed(cu.lead,p);if(!S.dyn&&bn.key)S.needs[cu.lead][bn.key][0]--;S.sq[cu.lead].push({i:p.i,pr:cu.price});if(S.dyn)S.needs[cu.lead]=calcNeeds(cu.lead);S.purse[cu.lead]-=cu.price;log(p.n+' sold to '+TEAMS[cu.lead].c+' for '+fmt(cu.price),'s')}
+  if(cu.lead>=0){const bn=bestNeed(cu.lead,p);if(!S.dyn&&bn.key)S.needs[cu.lead][bn.key][0]--;S.sq[cu.lead].push(cu.lead===S.team&&S.autoMe?{i:p.i,pr:cu.price,a:1}:{i:p.i,pr:cu.price});if(S.dyn)S.needs[cu.lead]=calcNeeds(cu.lead);S.purse[cu.lead]-=cu.price;if(cu.lead===S.team&&S.autoMe)log('AI auto-bid bought '+p.n+' for you for '+fmt(cu.price),'me');else log(p.n+' sold to '+TEAMS[cu.lead].c+' for '+fmt(cu.price),cu.lead===S.team?'me':'s')}
   else{if(S.round===1&&S.acc)S.unsold.push(p.i);log(p.n+' unsold at '+fmt(p.b),'u')}
   if(quiet){advance();return}
   stampOn=true;const st=$('stamp');
@@ -1082,7 +1122,7 @@ function market(){
 }
 function simLot(){if(S.cur.hd){advance();return}let g=0;while(g++<400&&aiStep()){}hammer(true)}
 // Bulk simulations also bid for the user's team, using the same logic as the AI teams
-function autoRun(fn){S.autoMe=true;try{fn()}finally{if(S)S.autoMe=false}}
+function autoRun(fn){S.autoMe=!!$('optAutoMe').checked;try{fn()}finally{if(S)S.autoMe=false;render()}}
 // Let the AI teams auction every lot until the named set (or the end of the current one) is reached
 function skipTo(target){
   if(!S||S.done||stampOn)return;
@@ -1118,7 +1158,7 @@ function show(){
 function roleCols(list,tag){
   return['WK','BAT','AR','BOWL'].map(r=>{const a=list.filter(e=>P[e.i].r===r).sort((x,y)=>P[y.i].x-P[x.i].x);return`<div><h3>${RN[r]}s (${a.length})</h3><ul>${a.map(e=>`<li><span>${esc(P[e.i].n)}${P[e.i].os?' <span class="muted">(os)</span>':''}</span>${tag(e)}</li>`).join('')||'<li class="muted">None</li>'}</ul></div>`}).join('');
 }
-const retTag=e=>{const p=P[e.i];return kept(e)?(p.tr&&!e.pr?'<span class="rt t">Traded in</span>':'<span class="rt">Retained'+(e.pr?' '+fmt(e.pr):'')+'</span>'):`<span class="rt b nw">${fmt(e.pr)}</span>`};
+const retTag=e=>{const p=P[e.i];if(e.a)return`<span class="rt a nw" title="Bought by the AI auto-bid while you skipped">Auto-bid ${fmt(e.pr)}</span>`;return kept(e)?(p.tr&&!e.pr?'<span class="rt t">Traded in</span>':'<span class="rt">Retained'+(e.pr?' '+fmt(e.pr):'')+'</span>'):`<span class="rt b nw">${fmt(e.pr)}</span>`};
 function pickRender(){
   const mode=window._gameMode||'official';
   const card=i=>{if(mode==='fresh')return'₹120 Cr · 25 slots (8 os)';if(mode==='retain')return'₹120 Cr · keep up to 5';const r=retOf(i),os=r.filter(p=>p.os).length;return`${fmt(TEAMS[i].m)} · ${25-r.length} slots (${8-os} os)`};
@@ -1169,6 +1209,7 @@ function render(){
   $('simBtn').disabled=stampOn;
   $('pauseBtn').textContent=paused?'Resume':'Pause';
   $('skipBtn').disabled=stampOn;jumpOpts();
+  $('skipHint').textContent=$('optAutoMe').checked?'Skip, Jump and Auto-finish will also bid for you. Players bought this way are marked “Auto-bid”.':'Skip, Jump and Auto-finish never buy for you: only the AI teams bid on skipped lots.';
   tick();
   $('board').innerHTML=TEAMS.map((T,t)=>{const k=cnt(t);return`<button class="trow${t===cu.lead?' lead':''}${t===me?' me':''}" data-v="${t}">${chip(t)}<span class="nm">${t===me?'You':T.n.split(' ').slice(-2).join(' ')}</span><span class="r">${fmt(S.purse[t])} · ${k.n}/25 · ${k.os}/8 os</span><span class="bar"><b style="width:${S.purse[t]/Math.max(...S.purse0)*100}%;${t===me?'background:var(--go)':''}"></b></span></button>`}).join('');
   squads();
@@ -1262,6 +1303,8 @@ $('resumeBtn').addEventListener('click',()=>{try{if(restore(JSON.parse(localStor
 $('bidBtn').addEventListener('click',()=>{if(!S||stampOn)return;const a=nextBid();if(S.cur.lead!==S.team&&canBid(S.team,a)){bid(S.team);log('You bid '+fmt(a)+' for '+pl().n,'h')}});
 $('simBtn').addEventListener('click',()=>{if(!S||stampOn)return;let g=0;while(g++<400&&aiStep()){}S.cur.clock=0;hammer(false)});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;render()});
+try{$('optAutoMe').checked=localStorage.getItem('ipl-autome')==='1'}catch(e){}
+$('optAutoMe').addEventListener('change',e=>{try{localStorage.setItem('ipl-autome',e.target.checked?'1':'0')}catch(x){}render()});
 $('listBtn').addEventListener('click',()=>{if(!S||S.done)return;paused=true;window._showPlayerList();render()});
 $('plClose').addEventListener('click',()=>{$('plModal').classList.add('hide')});
 $('plFilter').addEventListener('change',()=>{window._renderPlayerList()});
@@ -1269,7 +1312,7 @@ $('plSetFilter').addEventListener('change',()=>{window._renderPlayerList()});
 $('plOsOnly').addEventListener('change',()=>{window._renderPlayerList()});
 $('skipBtn').addEventListener('click',()=>autoRun(()=>skipTo(null)));
 $('jump').addEventListener('change',e=>{const v=e.target.value;if(!v)return;autoRun(()=>{if(v==='Accelerated round'){const r0=S.round;let g=0;while(!S.done&&!S.accWait&&S.round===r0&&g++<600)simLot();log('Skipped to the accelerated round; the AI teams bid on the rest','h');if(!S.done&&!S.accWait){S.cur.clock=S.clk+1.5;aiAt=performance.now()+1200}show()}else skipTo(v)})});
-$('autoBtn').addEventListener('click',()=>{if(!S)return;const b=$('autoBtn');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again: AI buys the rest';setTimeout(()=>{b.dataset.c='';b.textContent='Auto-finish'},3000);return}autoRun(()=>{let g=0;while(!S.done&&!S.accWait&&g++<600)simLot()});show()});
+$('autoBtn').addEventListener('click',()=>{if(!S)return;const b=$('autoBtn');if(b.dataset.c!=='1'){b.dataset.c='1';const n=cnt(S.team).n;b.textContent=$('optAutoMe').checked?'Tap again: AI finishes, bidding for you too':n<18?'Tap again: you stay at '+n+' players':'Tap again: AI teams buy the rest';setTimeout(()=>{b.dataset.c='';b.textContent='Auto-finish'},4000);return}autoRun(()=>{let g=0;while(!S.done&&!S.accWait&&g++<600)simLot()});show()});
 $('board').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=+b.dataset.v;squads()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=+b.dataset.v;squads()});
 $('speed').addEventListener('change',()=>{aiAt=Math.min(aiAt,performance.now()+800)});
@@ -1355,9 +1398,9 @@ Object.defineProperty(window,'_auctionState',{get:function(){return S}});
 if(typeof window._extrasReady==='function')window._extrasReady(window._auctionAPI);
 }
 </script>
-<script src="extras.js?v=202612131200"></script>
-<script src="tournament.js?v=202612131200"></script>
-<script src="tracking.js?v=202612131200"></script>
+<script src="extras.js?v=202612141000"></script>
+<script src="tournament.js?v=202612141000"></script>
+<script src="tracking.js?v=202612141000"></script>
 <script>
 // Wire up tracking to game events
 (function(){
