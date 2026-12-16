@@ -1210,6 +1210,8 @@ Prashant Veer|CSK|30
 Kartik Yadav|MI|30`;
 const RP={};REAL.split('\n').forEach(l=>{const[n,t,pr]=l.split('|');RP[n]={t:TI[t],pr:+pr}});
 P.slice(NRET).forEach(p=>{const r=RP[p.n];if(r){p.rp=r.pr;p.rt=r.t}});
+// How freely each team spent on the day (real spend / purse): teams that spent most are the likeliest to push prices up for sport
+const AGGR=TEAMS.map((T,t)=>{let sp=0;for(const n in RP)if(RP[n].t===t)sp+=RP[n].pr;return Math.max(0.25,Math.min(1,0.3+sp/T.m*1.1))});
 const gauss=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())};
 const pickN=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
 // A fresh market for each game, built around the real prices: sold players get the real price +/- noise, most
@@ -1362,7 +1364,8 @@ function value(t){
     const bestUpcoming=Math.max(0,...upcoming.map(q=>q.fp));
     const countUpcoming=upcoming.length;
     // if a clearly better option is still available and there are several, hold back
-    if(bestUpcoming>p.fp*1.5&&countUpcoming>=2)v*=0.55;
+    if(countUpcoming<=1&&N[key][1]>=3)v*=1.2;   // last chance to fill an urgent gap: go harder
+    else if(bestUpcoming>p.fp*1.5&&countUpcoming>=2)v*=0.55;
     else if(bestUpcoming>p.fp*1.2&&countUpcoming>=1)v*=0.75;
   }
 
@@ -1399,11 +1402,12 @@ function value(t){
   // a squad below the minimum 18 must fill up in the accelerated round with whoever it can afford
   if(S.round===2&&c.n<18&&p.x>=60)v=Math.max(v,Math.min(p.b+inc(p.b)*2,S.purse[t]-reserve(c)));
 
-  return Math.max(0,v);
+  let out=Math.max(0,v);if(S.fun&&S.fun[t])out=Math.max(out,S.fun[t]);
+  return out;
 }
 const aiWants=(t,amt)=>(t!==S.team||S.autoMe)&&t!==S.cur.lead&&canBid(t,amt)&&value(t)>=amt;
 function bid(t){
-  const amt=nextBid();S.cur.price=amt;S.cur.lead=t;S.cur.n++;S.cur.clock=S.clk;
+  const amt=nextBid();if(S.fun&&S.fun[t]&&!S.fl){S.fl=1;log(TEAMS[t].c+' jump in to push '+pl().n+' up','h')}S.cur.price=amt;S.cur.lead=t;S.cur.n++;S.cur.clock=S.clk;
   aiAt=performance.now()+(450+Math.random()*1300)/spd();
   render();
 }
@@ -1419,6 +1423,7 @@ function log(t,c){S.log.unshift({t,c});if(S.log.length>300)S.log.pop()}
 function hammer(quiet){
   const p=pl(),cu=S.cur;
   if(cu.hd)return;cu.hd=true;
+  if(cu.lead>=0&&S.fun&&S.fun[cu.lead]&&!bestNeed(cu.lead,p).key)log(TEAMS[cu.lead].c+' kept bidding for sport and got stuck with '+p.n,'h');
   if(cu.lead>=0){const bn=bestNeed(cu.lead,p);if(!S.dyn&&bn.key)S.needs[cu.lead][bn.key][0]--;S.sq[cu.lead].push(cu.lead===S.team&&S.autoMe?{i:p.i,pr:cu.price,a:1}:{i:p.i,pr:cu.price});if(S.dyn)S.needs[cu.lead]=calcNeeds(cu.lead);S.purse[cu.lead]-=cu.price;if(cu.lead===S.team&&S.autoMe)log('AI auto-bid bought '+p.n+' for you for '+fmt(cu.price),'me');else log(p.n+' sold to '+TEAMS[cu.lead].c+' for '+fmt(cu.price),cu.lead===S.team?'me':'s')}
   else{if(S.round===1&&S.acc)S.unsold.push(p.i);log(p.n+' unsold at '+fmt(p.b),'u')}
   if(quiet){advance();return}
@@ -1438,6 +1443,10 @@ function startLot(){
   const p=pl();
   if(TEAMS.every((_,t)=>!canBid(t,p.b))){log(p.n+' unsold, no team can bid','u');S.lot++;return startLot()}
   market();
+  // Some teams with spare purse bid up a valuable player without really needing him, and drop out at their own ceiling
+  S.fun={};S.fl=0;
+  if(S.mk&&p.fp>=150)TEAMS.forEach((_,t)=>{const c=cnt(t);if(c.n>=25||(p.os&&c.os>=8))return;const key=bestNeed(t,p).key;
+    if(S.purse[t]-reserve(c)>p.fp*1.5&&Math.random()<(key?0.08:0.3)*AGGR[t])S.fun[t]=Math.round(p.fp*(0.55+Math.random()*0.5)/5)*5});
   S.cur={price:p.b,lead:-1,n:0,clock:S.clk+1.5};
   aiAt=performance.now()+(900+Math.random()*1400)/spd();
   save();
