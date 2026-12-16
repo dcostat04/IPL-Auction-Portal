@@ -344,7 +344,7 @@ tr.me td{color:var(--go);font-weight:700}
     <div><b>The hammer</b>Each bid restarts the clock. When it runs out, the leading paddle wins.</div>
     <div><b>Scoring</b>At the end, each squad's best XI (max 4 overseas, at least 1 keeper) is rated, and compared with its pre-auction XI.</div>
   </div>
-  <p class="muted" style="font-size:14px;margin-top:14px">An unofficial fan simulator with no link to the IPL or BCCI. Retained squads and trades follow the 18 Nov 2026 retention announcement as reported in the press; purses are from news reports. The auction pool holds 59 players reported in the 282-player shortlist (3 Dec 2026). Withdrawn players such as Head, Starc, Bethell, Brook, Duckett, Ferguson, Matt Henry and Matthew Short are left out, as are most of the lesser-known uncapped players. A few base prices are estimates. Ratings, form, expected prices and team needs are game estimates based on age, recent record and each squad's gaps, not official figures.</p>
+  <p class="muted" style="font-size:14px;margin-top:14px">An unofficial fan simulator with no link to the IPL or BCCI. Retained squads and trades follow the 18 Nov 2026 retention announcement as reported in the press; purses are from news reports. The auction pool is the official TATA IPL 2027 auction list updated on 16 December 2026: 295 players in 40 sets, with the official reserve prices. Fresh start and Retention modes use the same 295 players plus every 2026 squad player not kept. Ratings, form and expected prices are estimates. Ratings, form, expected prices and team needs are game estimates based on age, recent record and each squad's gaps, not official figures.</p>
 </section>
 
 <!-- RETENTION PICKER -->
@@ -646,67 +646,304 @@ LSG|Arshin Kulkarni|AR|65|
 LSG|Akshat Raghuwanshi|BAT|64|
 LSG|Arjun Tendulkar|AR|62|
 LSG|Mukul Choudhary|BAT|62|`;
-// Auction pool: Name|Role|Country|Base (lakh)|Rating
-// Auction pool: Name|Skill|Country|Base (lakh)|Rating|Age|Form 1-5|Expected price (lakh, 0 = likely unsold)|Note
-const POOL=`Ben Stokes|PAR|ENG|200|84|35|3|800|England Test captain; has not played the IPL since 2023
-Trent Boult|PACE|NZ|200|83|37|4|550|Powerplay swing specialist, no longer on an NZ central contract
-Matheesha Pathirana|PACE|SL|200|83|24|4|1400|Slingy death bowler, released by KKR
-Wanindu Hasaranga|SPIN|SL|200|82|29|3|650|Leg-spinner, released by LSG
-Rachin Ravindra|SAR|NZ|200|81|27|3|600|
-Devon Conway|OPEN|NZ|200|78|35|3|250|
-Daryl Mitchell|MID|NZ|200|79|35|4|350|
-Shimron Hetmyer|MID|WI|200|80|29|4|650|Finisher, released by RR
-Deepak Chahar|PACE|IND|200|78|34|3|450|New-ball swing bowler with a long injury history
-Avesh Khan|PACE|IND|200|78|30|3|650|Indian pacer, released by LSG
-Anrich Nortje|PACE|SA|200|76|33|2|250|Express pace, frequent injuries
-Shai Hope|WK|WI|200|76|33|3|200|
-Jonny Bairstow|WK|ENG|200|74|37|2|180|Went unsold in the 2025 mega auction
-David Warner|OPEN|AUS|200|70|40|2|0|Retired from international cricket in 2024; unsold in the 2025 mega auction
-Jake Fraser-McGurk|OPEN|AUS|200|73|24|2|220|
-Gerald Coetzee|PACE|SA|200|75|26|3|300|
-Mujeeb Ur Rahman|SPIN|AFG|200|74|25|3|220|
-Michael Bracewell|SAR|NZ|200|72|35|3|120|
-Wiaan Mulder|PAR|SA|200|74|28|3|200|
-Bevon Jacobs|MID|NZ|200|71|24|3|180|
-Adam Milne|PACE|NZ|200|70|34|2|90|
-Tom Curran|PAR|ENG|200|70|31|2|80|
-Sonny Baker|PACE|ENG|200|70|23|3|170|
-Spencer Johnson|PACE|AUS|200|73|31|2|200|
-AM Ghazanfar|SPIN|AFG|150|77|20|4|550|Mystery off-spinner, released by MI
-Riley Meredith|PACE|AUS|150|71|30|3|150|
-Daniel Sams|PAR|AUS|150|71|34|3|110|
-Keemo Paul|PAR|WI|150|68|28|3|90|
-Pathum Nissanka|OPEN|SL|100|78|28|4|400|Released by DC
-Kusal Mendis|WK|SL|100|76|31|3|250|
-Matthew Breetzke|MID|SA|100|74|28|4|250|
-Zak Foulkes|PAR|NZ|100|69|24|3|90|
-Kwena Maphaka|PACE|SA|75|72|20|3|250|Released by RR
-Dilshan Madushanka|PACE|SL|75|72|26|3|150|
-Akash Deep|PACE|IND|100|75|30|3|500|
-Tushar Deshpande|PACE|IND|100|74|31|3|400|Released by RR
-Umesh Yadav|PACE|IND|100|70|39|2|100|
-Jaydev Unadkat|PACE|IND|100|71|35|3|150|
-Karun Nair|MID|IND|75|73|35|3|150|
-Deepak Hooda|SAR|IND|75|70|31|2|80|
-Rahul Tripathi|OPEN|IND|75|68|35|2|60|
-Kuldeep Sen|PACE|IND|75|71|30|3|150|
-Shivam Mavi|PACE|IND|75|67|28|2|80|
-Umran Malik|PACE|IND|75|69|27|2|150|
-Nitish Rana|MID|IND|50|75|33|3|350|Released by DC
-Ishant Sharma|PACE|IND|50|69|38|2|75|
-Abhishek Porel|WK|IND|40|75|24|3|450|Keeper-opener, released by DC
-Mahipal Lomror|MID|IND|40|68|27|2|60|
-Nehal Wadhera|MID|IND|30|75|26|4|450|Released by PBKS
-Prashant Veer|SAR|IND|30|72|21|3|350|Bought for ₹14.2 Cr in the 2026 auction, released after one season
-Shahrukh Khan|MID|IND|30|72|31|2|150|
-Aaryavir Sehwag|OPEN|IND|30|66|19|4|80|Strong U19 Asia Cup in 2026
-Uday Saharan|OPEN|IND|30|65|22|3|60|
-Yash Dhull|OPEN|IND|30|65|24|3|50|
-Mohammed Azharuddeen|WK|IND|30|65|33|3|60|
-Kumar Kartikeya|SPIN|IND|30|66|29|3|120|
-Raj Limbani|PACE|IND|30|64|21|3|60|
-M Nidheesh|PACE|IND|30|64|35|3|50|
-Mohammed Izhar|PACE|IND|30|61|20|3|40`;
+// Auction pool: the official TATA IPL 2027 auction list (updated 16 Dec 2026), in official set order.
+// Name|Skill|Country|Base (lakh, official reserve price)|Rating|Age on 1 Apr 2027|Form 1-5|Expected price (lakh, below base = likely unsold)|Note|C/U/A|Set no|Set code
+// Names, country, age, capped status, reserve price and set come from the official list. Rating, form and expected price are game estimates.
+const POOL=`Mayank Agarwal|MID|IND|75|69|36|3|135|21 Tests, 5 ODIs, 131 IPL|C|1|BA1
+Devon Conway|OPEN|NZ|200|78|35|3|250||C|1|BA1
+Karun Nair|MID|IND|75|73|35|3|150||C|1|BA1
+Shimron Hetmyer|MID|WI|200|80|30|4|650|Finisher, released by RR|C|1|BA1
+Sineth Jayawardena|MID|SL|75|67|22|3|165|4 T20Is|C|1|BA1
+Ben Stokes|PAR|ENG|200|84|35|3|800|England Test captain; has not played the IPL since 2023|C|2|AL1
+Deepak Hooda|SAR|IND|75|70|31|2|80||C|2|AL1
+Dian Forrester|SAR|SA|75|66|26|2|80|2026: CSK, 0 matches; 5 T20Is|C|2|AL1
+Duan Jansen|PAR|SA|100|68|26|3|180|4 ODIs, 4 T20Is, 1 IPL|C|2|AL1
+Nathan Smith|PAR|NZ|100|69|28|3|225|10 Tests, 24 ODIs, 6 T20Is|C|2|AL1
+Rachin Ravindra|SAR|NZ|200|81|26|3|600||C|2|AL1
+Shamar Springer|PAR|WI|75|66|29|3|100|3 ODIs, 12 T20Is|C|2|AL1
+Rahmanullah Gurbaz|WK|AFG|200|77|25|3|810|3 Tests, 92 T20Is, 19 IPL|C|3|WK1
+Connor Esterhuizen|WK|SA|75|66|26|2|80|2026: GT, 0 matches; 3 ODIs, 10 T20Is|C|3|WK1
+Rahul Tripathi|WK|IND|75|68|36|2|60||C|3|WK1
+Shai Hope|WK|WI|200|76|33|3|200||C|3|WK1
+Sam Harper|WK|AUS|75|65|30|3|70|1 T20Is|C|3|WK1
+Akash Deep|PACE|IND|100|75|30|3|500||C|4|FA1
+Anrich Nortje|PACE|SA|200|76|33|2|250|Express pace, frequent injuries|C|4|FA1
+Avesh Khan|PACE|IND|200|78|30|3|650|Indian pacer, released by LSG|C|4|FA1
+Deepak Chahar|PACE|IND|200|78|34|3|450|New-ball swing bowler with a long injury history|C|4|FA1
+Jaydev Unadkat|PACE|IND|100|71|35|3|150||C|4|FA1
+Matheesha Pathirana|PACE|SL|200|83|24|4|1400|Slingy death bowler, released by KKR|C|4|FA1
+Trent Boult|PACE|NZ|200|83|37|4|550|Powerplay swing specialist, no longer on an NZ central contract|C|4|FA1
+Tushar Deshpande|PACE|IND|100|74|31|3|400|Released by RR|C|4|FA1
+Allah Mohammad Ghazanfar|SPIN|AFG|150|77|20|4|550|Mystery off-spinner, released by MI|C|5|SP1
+Arab Gul|SPIN|AFG|75|67|21|3|165|2 T20Is|C|5|SP1
+Maheesh Theekshana|SPIN|SL|100|73|26|3|475|2 Tests, 62 ODIs, 89 T20Is, 38 IPL|C|5|SP1
+Mujeeb Ur Rahman|SPIN|AFG|200|74|26|3|220||C|5|SP1
+Himmat Singh|MID|IND|30|61|30|3|25|2026: LSG, 6 matches; 9 IPL matches|U|6|UBA1
+Mahipal Lomror|MID|IND|40|68|33|2|60||U|6|UBA1
+Nitish Rana|MID|IND|50|75|32|3|350|Released by DC|U|6|UBA1
+Pukhraj Mann|MID|IND|30|60|25|3|25||U|6|UBA1
+Sahil Parakh|MID|IND|30|62|19|3|50|2026: DC, 4 matches; 4 IPL matches|U|6|UBA1
+Shahrukh Khan|MID|IND|30|72|31|2|150||U|6|UBA1
+Uday Saharan|OPEN|IND|30|65|22|3|60||U|6|UBA1
+Yash Dhull|OPEN|IND|30|65|24|3|50||U|6|UBA1
+Khilan Patel|SAR|IND|30|62|20|3|50||U|7|UAL1
+Krish Bhagat|PAR|IND|30|62|22|3|50|2026: MI, 3 matches; 3 IPL matches|U|7|UAL1
+M Hemanth Reddy|SAR|IND|30|60|24|3|25||U|7|UAL1
+Manvanth Kumar|PAR|IND|30|60|23|3|25||U|7|UAL1
+Nehal Wadhera|SAR|IND|30|75|26|4|450|Released by PBKS|U|7|UAL1
+Prashant Veer|SAR|IND|30|72|21|3|350|Bought for ₹14.2 Cr in the 2026 auction, released after one season|U|7|UAL1
+Sukhdeep Singh Bajwa|PAR|IND|30|60|26|3|25||U|7|UAL1
+Vikalp Tiwari|SAR|IND|30|62|17|3|50||U|7|UAL1
+Abishek Porel|WK|IND|40|75|24|3|450|Keeper-opener, released by DC|U|8|UWK1
+Bipin Saurabh|WK|IND|30|60|26|3|25||U|8|UWK1
+Mohammed Azharuddeen|WK|IND|30|65|33|3|60||U|8|UWK1
+Ravi Singh|WK|IND|30|60|24|3|25|2026: RR, 1 match; 1 IPL matches|U|8|UWK1
+SDNV Prasad|WK|IND|30|60|23|3|25||U|8|UWK1
+Siddharth Joon|WK|IND|30|62|20|3|50||U|8|UWK1
+Tejasvi Dahiya|WK|IND|30|60|24|3|25|2026: KKR, 2 matches; 2 IPL matches|U|8|UWK1
+Yash Dalal|WK|IND|30|62|21|3|50||U|8|UWK1
+Abhilash Shetty|PACE|IND|30|60|28|3|25||U|9|UFA1
+Mohammed Izhar|PACE|IND|30|61|23|3|40||U|9|UFA1
+Money Grewal|PACE|IND|30|60|26|3|25||U|9|UFA1
+Naman Tiwari|PACE|IND|30|62|21|2|50|2026: LSG, 0 matches|U|9|UFA1
+Onkar Tarmale|PACE|IND|30|60|24|2|25|2026: SRH, 0 matches|U|9|UFA1
+Pratyush Kumar|PACE|IND|30|62|19|3|50||U|9|UFA1
+Raj Limbani|PACE|IND|30|64|22|3|60||U|9|UFA1
+Satyanarayana Raju|PACE|IND|30|60|27|3|25|2 IPL matches|U|9|UFA1
+Badal Rawat|SPIN|IND|30|62|18|3|50||U|10|USP1
+Bailapudi Yeswanth|SPIN|IND|30|62|22|3|50||U|10|USP1
+Gurdeep Singh Sodhi|SPIN|IND|30|60|26|3|25||U|10|USP1
+Kartik Chadha|SPIN|IND|30|60|23|3|25||U|10|USP1
+Kumar Kartikeya|SPIN|IND|30|66|29|3|120||U|10|USP1
+Mayank Markande|SPIN|IND|30|63|29|3|60|2026: MI, 3 matches; 40 IPL matches|U|10|USP1
+Satvik Deswal|SPIN|IND|30|62|20|2|50|2026: RCB, 0 matches|U|10|USP1
+Shivam Shukla|SPIN|IND|30|60|31|3|20||U|10|USP1
+Dan Lawrence|SAR|ENG|200|73|29|3|475|17 Tests|C|11|AL2
+James Coles|SAR|ENG|75|65|24|3|70|4 T20Is|C|11|AL2
+Keemo Paul|PAR|WI|150|68|29|3|90||C|11|AL2
+Nikhil Chaudhary|SAR|AUS|100|68|30|3|180|8 T20Is|C|11|AL2
+Tom Curran|PAR|ENG|200|70|32|2|80||C|11|AL2
+Wiaan Mulder|PAR|SA|200|74|29|3|200||C|11|AL2
+Kuldeep Sen|PACE|IND|75|71|30|3|150||C|12|FA2
+Mahli Beardman|PACE|AUS|200|74|21|3|660|2 ODIs, 1 T20Is|C|12|FA2
+Shamar Joseph|PACE|WI|75|68|26|3|180|17 Tests, 10 ODIs, 30 T20Is, 1 IPL|C|12|FA2
+Shivam Mavi|PACE|IND|75|67|28|2|80||C|12|FA2
+Sonny Baker|PACE|ENG|200|70|23|3|170||C|12|FA2
+Spencer Johnson|PACE|AUS|200|73|31|2|200||C|12|FA2
+Umran Malik|PACE|IND|75|69|27|2|150||C|12|FA2
+Aaryavir Sehwag|OPEN|IND|30|66|19|4|80|Strong U19 Asia Cup in 2026|U|13|UBA2
+Abhinav Manohar|MID|IND|30|62|32|3|40|27 IPL matches|U|13|UBA2
+Ashwin Hebbar|MID|IND|30|60|31|3|20||U|13|UBA2
+Atharva Taide|MID|IND|30|61|26|3|45|10 IPL matches|U|13|UBA2
+Balasubramaniam Sachin|MID|IND|30|60|23|3|25||U|13|UBA2
+Kodimela Himateja|MID|IND|30|60|25|3|25||U|13|UBA2
+Shikhar Mohan|MID|IND|30|62|21|3|50||U|13|UBA2
+Vihaan Malhotra|MID|IND|30|62|20|2|50|2026: RCB, 0 matches|U|13|UBA2
+Emanjot Singh Chahal|SAR|IND|30|62|22|2|50|2026: RR, 0 matches|U|14|UAL2
+Karan Lal|SAR|IND|30|60|26|3|25||U|14|UAL2
+Mangesh Yadav|PAR|IND|30|60|24|2|25|2026: RCB, 0 matches|U|14|UAL2
+Md Kounain Quraishi|SAR|IND|30|60|24|3|25||U|14|UAL2
+Nachiket Bhute|PAR|IND|30|60|27|3|25||U|14|UAL2
+Samant Jakhar|PAR|IND|30|60|23|3|25||U|14|UAL2
+Sanvir Singh|PAR|IND|30|61|24|3|35|6 IPL matches|U|14|UAL2
+Yudhvir Singh|PAR|IND|30|61|29|2|35|2026: RR, 0 matches; 9 IPL matches|U|14|UAL2
+Andries Gous|WK|USA|50|63|33|3|40|Associate nation player|A|15|UWK2
+Aryan Juyal|WK|IND|30|60|25|3|25||U|15|UWK2
+Harvansh Pangalia|WK|IND|30|62|20|3|50||U|15|UWK2
+Harvik Desai|WK|IND|30|60|27|3|25||U|15|UWK2
+Kunal Chandela|WK|IND|30|60|32|3|20||U|15|UWK2
+Kunal Singh Rathore|WK|IND|30|60|24|3|25|1 IPL matches|U|15|UWK2
+Robin Minz|WK|IND|30|60|24|3|25|2026: MI, 2 matches; 4 IPL matches|U|15|UWK2
+Ruchit Ahir|WK|IND|30|60|26|2|25|2026: MI, 0 matches|U|15|UWK2
+Chetan Sakariya|PACE|IND|30|62|28|3|50|20 IPL matches|U|16|UFA2
+Harsh Raj|PACE|IND|30|62|22|3|50||U|16|UFA2
+Ishant Sharma|PACE|IND|50|69|38|2|75||U|16|UFA2
+M Nidheesh|PACE|IND|30|64|35|3|50||U|16|UFA2
+Rishabh Rajput|PACE|IND|30|62|21|3|50||U|16|UFA2
+Safvan Patel|PACE|IND|30|60|28|3|25||U|16|UFA2
+Simarjeet Singh|PACE|IND|30|61|29|3|45|14 IPL matches|U|16|UFA2
+Vivek Shelar|PACE|IND|30|60|27|3|25||U|16|UFA2
+Amit Kumar|SPIN|IND|30|60|24|2|25|2026: SRH, 0 matches|U|17|USP2
+Jhathavedh Subramanyan|SPIN|IND|30|60|26|3|25||U|17|USP2
+Karthik B Nair|SPIN|IND|30|60|30|3|20||U|17|USP2
+Mohit Rathee|SPIN|IND|30|60|28|3|25|1 IPL matches|U|17|USP2
+Rahul Bhutra|SPIN|IND|30|60|25|3|25||U|17|USP2
+Rohan Bhutra|SPIN|IND|30|60|25|3|25||U|17|USP2
+Vignesh Puthur|SPIN|IND|30|61|26|2|35|2026: RR, 0 matches; 5 IPL matches|U|17|USP2
+Vishal Nishad|SPIN|IND|30|62|21|2|50|2026: PBKS, 0 matches|U|17|USP2
+Daniel Sams|PAR|AUS|150|71|34|3|110||C|18|AL3
+Matthew Forde|PAR|WI|125|71|24|3|340|22 ODIs, 29 T20Is|C|18|AL3
+Mohammad Nabi|SAR|AFG|100|71|42|2|165|3 Tests, 181 ODIs, 155 T20Is, 24 IPL|C|18|AL3
+Nqobani Mokoena|PAR|SA|75|67|20|3|165|3 ODIs, 6 T20Is|C|18|AL3
+Roston Chase|SAR|WI|75|69|35|3|135|63 Tests, 73 ODIs, 65 T20Is|C|18|AL3
+Adam Milne|PACE|NZ|200|70|34|2|90||C|19|FA3
+Blessing Muzarabani|PACE|ZIM|75|70|30|3|280|2026: KKR, 2 matches; 21 Tests, 65 ODIs, 100 T20Is, 2 IPL|C|19|FA3
+Dilshan Madushanka|PACE|SL|75|72|26|3|150||C|19|FA3
+Fazalhaq Farooqi|PACE|AFG|200|76|26|3|720|46 ODIs, 59 T20Is, 12 IPL|C|19|FA3
+Gerald Coetzee|PACE|SA|200|75|26|3|300||C|19|FA3
+Ottneil Baartman|PACE|SA|100|69|33|3|180|6 ODIs, 21 T20Is|C|19|FA3
+Umesh Yadav|PACE|IND|100|70|39|2|100||C|19|FA3
+Will O'Rourke|PACE|NZ|200|74|25|3|550|14 Tests, 20 ODIs, 7 T20Is, 3 IPL|C|19|FA3
+Ajay Mandal|MID|IND|30|60|31|2|20|2026: DC, 0 matches|U|20|UBA3
+Aman Mokhade|MID|IND|30|60|23|3|25||U|20|UBA3
+Ankit Kumar|MID|IND|30|60|29|3|25||U|20|UBA3
+Anmolpreet Singh|MID|IND|30|61|28|3|35|9 IPL matches|U|20|UBA3
+Jay Jain|MID|IND|30|60|24|3|25||U|20|UBA3
+Manan Vohra|MID|IND|30|63|33|3|50|56 IPL matches|U|20|UBA3
+Paul Walter|MID|ENG|50|63|32|3|40||U|20|UBA3
+Rahul Kumar|MID|IND|30|62|19|3|50||U|20|UBA3
+Arjun Rajput|SAR|IND|30|62|19|3|50||U|21|UAL3
+Ayush Vartak|PAR|IND|30|62|22|3|50||U|21|UAL3
+Deepesh Devendran|PAR|IND|30|62|19|3|50||U|21|UAL3
+Kartik Yadav|SAR|IND|30|62|20|3|50||U|21|UAL3
+Mohit Ulva|PAR|IND|30|60|27|3|25||U|21|UAL3
+R S Ambrish|PAR|IND|30|62|19|3|50||U|21|UAL3
+Tripuresh Singh|PAR|IND|30|60|24|3|25||U|21|UAL3
+Varun Bisht|SAR|IND|30|60|23|3|25||U|21|UAL3
+Abhishek Pathak|WK|IND|30|60|30|3|20||U|22|UWK3
+Aditya Raval|WK|IND|30|62|22|3|50||U|22|UWK3
+Ashish Siwach|WK|IND|30|62|20|3|50||U|22|UWK3
+Athish SR|WK|IND|30|62|22|3|50||U|22|UWK3
+Dinesh Bana|WK|IND|30|62|22|3|50||U|22|UWK3
+Hardik Tamore|WK|IND|30|60|29|3|25||U|22|UWK3
+Rituraj Sharma|WK|IND|30|60|24|3|25||U|22|UWK3
+Tushar Raheja|WK|IND|30|60|25|3|25||U|22|UWK3
+Jakeem Pollard|PACE|WI|40|64|19|3|65||U|23|UFA3
+KM Asif|PACE|IND|30|61|33|3|25|7 IPL matches|U|23|UFA3
+Kuldip Yadav|PACE|IND|30|60|30|2|20|2026: CSK, 0 matches; 3 IPL matches|U|23|UFA3
+Navpreet Singh|PACE|IND|30|60|25|3|25||U|23|UFA3
+Pranav Ragavendra|PACE|IND|30|62|19|3|50||U|23|UFA3
+Sahil Bhaskar|PACE|IND|30|62|22|3|50||U|23|UFA3
+Sayan Ghosh|PACE|IND|30|60|34|3|20||U|23|UFA3
+Tom Balkin|PACE|AUS|30|60|23|3|25||U|23|UFA3
+Aniket Rahal|SPIN|IND|30|60|23|3|25||U|24|USP3
+Jassinder Singh|SPIN|IND|30|60|30|3|20||U|24|USP3
+Jikku Bright|SPIN|IND|30|60|30|3|20||U|24|USP3
+Jishan Adil|SPIN|IND|30|60|26|3|25||U|24|USP3
+Khairullah Nikmal|SPIN|AFG|30|62|19|3|50||U|24|USP3
+Mayur Patel|SPIN|IND|30|60|25|3|25||U|24|USP3
+Ramesh Kumar|SPIN|IND|30|60|28|3|25||U|24|USP3
+Tejpreet Singh|SPIN|IND|30|60|26|3|25||U|24|USP3
+Chris Green|SAR|AUS|75|65|33|3|55|1 T20Is, 1 IPL|C|25|AL4
+Dunith Wellalage|SAR|SL|100|70|24|3|280|1 Tests, 41 ODIs, 19 T20Is|C|25|AL4
+Eathan Bosch|PAR|SA|75|66|28|3|100|3 ODIs, 4 T20Is|C|25|AL4
+Jason Smith|PAR|SA|75|66|32|3|100|6 ODIs, 11 T20Is|C|25|AL4
+Zak Foulkes|PAR|NZ|100|69|24|3|90||C|25|AL4
+George Linde|SAR|SA|125|69|35|3|135|3 Tests, 4 ODIs, 37 T20Is, 3 IPL|C|25|AL4
+Wanindu Hasaranga|SAR|SL|200|82|29|3|650|Leg-spinner, released by LSG|C|25|AL4
+Billy Stanlake|PACE|AUS|125|70|32|3|280|9 ODIs, 20 T20Is, 6 IPL|C|26|FA4
+Dushmantha Chameera|PACE|SL|100|72|30|3|405|2026: DC, 1 match; 12 Tests, 61 ODIs, 83 T20Is, 20 IPL|C|26|FA4
+Kwena Maphaka|PACE|SA|75|72|20|3|250|Released by RR|C|26|FA4
+Lizaad Williams|PACE|SA|75|67|33|3|110|2 Tests, 10 ODIs, 20 T20Is, 2 IPL|C|26|FA4
+Matthew Fisher|PACE|NZ|100|68|27|3|180|1 Tests, 7 ODIs, 3 T20Is|C|26|FA4
+Aarya Desai|MID|IND|30|60|23|3|25||U|27|UBA4
+Adarsh Singh|MID|IND|30|62|21|3|50||U|27|UBA4
+Danish Malewar|MID|IND|30|60|23|3|25|2026: MI, 2 matches; 2 IPL matches|U|27|UBA4
+Parth Choudhary|MID|IND|30|62|22|3|50||U|27|UBA4
+Rohan Kunnummal|MID|IND|30|60|28|3|25||U|27|UBA4
+Sachin Yadav|MID|IND|30|60|24|3|25||U|27|UBA4
+Salman Nizar|MID|IND|30|60|29|3|25||U|27|UBA4
+Yajas Sharma|MID|IND|30|62|21|3|50||U|27|UBA4
+Aman Bhadoriya|SAR|IND|30|60|25|3|25||U|28|UAL4
+Arjun Azad|SAR|IND|30|60|25|3|25||U|28|UAL4
+Aryaman Singh|SAR|IND|30|60|24|3|25||U|28|UAL4
+Maxwell Swaminathan|SAR|IND|30|60|24|3|25||U|28|UAL4
+Pugazhendi Akash|SAR|IND|30|60|23|3|25||U|28|UAL4
+Ritik Tada|PAR|IND|30|60|24|3|25||U|28|UAL4
+Sunny Sandhu|PAR|IND|30|60|23|3|25||U|28|UAL4
+Yash Kadam|SAR|IND|30|60|27|3|25||U|28|UAL4
+Anshuman Hooda|PACE|IND|30|60|26|3|25||U|29|UFA4
+Arbind Rai|PACE|IND|30|60|25|3|25||U|29|UFA4
+Atif Mushtaq|PACE|IND|30|60|24|3|25||U|29|UFA4
+Ishant Bhardwaj|PACE|IND|30|60|23|3|25||U|29|UFA4
+JJ Basson|PACE|SA|30|62|18|3|50||U|29|UFA4
+Rakshan Readdi|PACE|IND|30|60|26|3|25||U|29|UFA4
+Vidwath Kaverappa|PACE|IND|30|60|28|3|25|1 IPL matches|U|29|UFA4
+Vijay Kumar|PACE|IND|30|62|21|3|50||U|29|UFA4
+Blair Tickner|PACE|NZ|100|69|33|3|180|6 Tests, 21 ODIs, 19 T20Is|C|30|FA5
+Jayden Seales|PACE|WI|150|73|25|3|475|32 Tests, 36 ODIs, 9 T20Is|C|30|FA5
+Matthew Potts|PACE|ENG|150|71|28|3|340|11 Tests, 11 ODIs, 1 T20Is|C|30|FA5
+Reece Topley|PACE|ENG|75|68|32|3|180|30 ODIs, 35 T20Is, 6 IPL|C|30|FA5
+Richard Gleeson|PACE|ENG|150|68|39|2|85|2026: RCB, 0 matches; 6 T20Is, 3 IPL|C|30|FA5
+Hasan Mahmud|PACE|BAN|75|68|30|3|180|20 Tests, 26 ODIs, 26 T20Is|C|30|FA5
+Nahid Rana|PACE|BAN|200|74|25|3|550|12 Tests, 15 ODIs, 5 T20Is|C|30|FA5
+Taskin Ahmed|PACE|BAN|75|70|31|3|280|23 Tests, 96 ODIs, 90 T20Is|C|30|FA5
+Anirudh Singh|MID|IND|30|60|24|3|25||U|31|UBA5
+Anmol Sharma|MID|IND|30|60|26|3|25||U|31|UBA5
+Matthew de Villiers|MID|SA|30|60|26|3|25||U|31|UBA5
+Musaif Ajaz|MID|IND|30|60|24|3|25||U|31|UBA5
+Rahul Raj Namala|MID|IND|30|60|25|3|25||U|31|UBA5
+Atharva Ankolekar|SAR|IND|30|60|26|2|25|2026: MI, 0 matches|U|32|UAL5
+Daksh Kamra|SAR|IND|30|60|24|2|25|2026: KKR, 0 matches|U|32|UAL5
+Dev Lakra|PAR|IND|30|60|24|3|25||U|32|UAL5
+Eden Apple Tom|PAR|IND|30|62|21|3|50||U|32|UAL5
+Jordan Thompson|PAR|ENG|50|63|30|3|40||U|32|UAL5
+Madhav Singh Pathania|SAR|IND|30|60|24|3|25||U|32|UAL5
+Sairaj Patil|PAR|IND|30|60|30|3|20||U|32|UAL5
+Swapnil Singh|SAR|IND|30|60|36|2|25|2026: RCB, 0 matches; 14 IPL matches|U|32|UAL5
+Divansh Rawat|PACE|IND|50|64|21|3|65||U|33|UFA5
+Ganesh Suthar|PACE|IND|30|60|23|3|25||U|33|UFA5
+Jitender Rana|PACE|IND|30|60|28|3|25||U|33|UFA5
+Lalit Yadav|PACE|IND|30|60|31|3|20||U|33|UFA5
+Manit Jasrotia|PACE|IND|30|60|23|3|25||U|33|UFA5
+Parush Mandal|PACE|IND|30|60|23|3|25||U|33|UFA5
+Dheeraj Kumar|MID|IND|30|60|27|3|25||U|34|UBA6
+S Sooraj Varma|MID|IND|30|60|24|3|25||U|34|UBA6
+Shubham Khajuria|MID|IND|30|60|31|3|20||U|34|UBA6
+Sumeir Zaveri|MID|IND|30|60|24|3|25||U|34|UBA6
+Yash Bhatia|MID|IND|30|62|22|3|50||U|34|UBA6
+Swastik Chhikara|MID|IND|30|62|21|3|50||U|34|UBA6
+Utkarsh Singh|MID|IND|30|60|28|3|25||U|34|UBA6
+Abhinav Tejrana|MID|IND|30|60|26|3|25||U|34|UBA6
+Joshua Brown|MID|AUS|40|62|33|3|30||U|34|UBA6
+Aman Khan|PAR|IND|30|61|30|2|35|2026: CSK, 0 matches; 12 IPL matches|U|35|UAL6
+Atit Sheth|PAR|IND|30|60|31|3|20||U|35|UAL6
+Chiragvir Dhindsa|SAR|IND|30|60|26|3|25||U|35|UAL6
+Hrithik Shokeen|SAR|IND|30|61|26|3|45|13 IPL matches|U|35|UAL6
+Mayank Rawat|SAR|IND|30|60|27|3|25|2026: MI, 1 match; 1 IPL matches|U|35|UAL6
+Praveen Dubey|SAR|IND|30|61|33|2|25|2026: PBKS, 0 matches; 5 IPL matches|U|35|UAL6
+Tanush Kotian|SAR|IND|30|60|28|3|25|1 IPL matches|U|35|UAL6
+Yuvraj Chaudhary|SAR|IND|30|60|25|3|25||U|35|UAL6
+Ajay Yadav|PACE|IND|30|60|26|3|25||U|36|UFA6
+Gideon Peters|PACE|SA|30|60|27|3|25||U|36|UFA6
+Harsh Tanna|PACE|IND|30|60|28|3|25||U|36|UFA6
+Irfan Umair|PACE|IND|30|60|30|3|20||U|36|UFA6
+Sayed Irfan Aftab|PACE|IND|30|60|23|3|25||U|36|UFA6
+Sunil Kumar|PACE|IND|30|60|30|3|20||U|36|UFA6
+Navdeep Saini|PACE|IND|50|64|34|3|55|2026: KKR, 2 matches; 34 IPL matches|U|36|UFA6
+Divyansh Joshi|PAR|IND|30|60|25|3|25||U|37|UAL7
+Kartik Siddhu|SAR|IND|30|62|21|3|50||U|37|UAL7
+R Rajkumar|PAR|IND|30|60|33|3|20||U|37|UAL7
+Rajandeep Singh|PAR|IND|30|62|21|3|50||U|37|UAL7
+Sammar Gajjar|SAR|IND|30|60|23|3|25||U|37|UAL7
+Shubhang Hegde|SAR|IND|30|60|26|3|25||U|37|UAL7
+Vanshaj Sharma|SAR|IND|30|60|23|3|25||U|37|UAL7
+Yash Dabas|PAR|IND|30|62|22|3|50||U|37|UAL7
+Amshi de Silva|PAR|USA|40|62|25|3|40|Associate nation player|A|38|UAL8
+Aryan Pandey|PAR|IND|30|60|23|3|25||U|38|UAL8
+Ashwanth Valthapa|SAR|IND|30|60|25|3|25||U|38|UAL8
+Harsh Tyagi|SAR|IND|30|60|27|3|25||U|38|UAL8
+Luckyraj Vaghela|PAR|IND|30|60|24|3|25||U|38|UAL8
+Mopada Ravikiran|SAR|IND|30|60|24|3|25||U|38|UAL8
+Rohit Kumar|PAR|IND|30|60|25|3|25||U|38|UAL8
+Yash Rathod|SAR|IND|30|60|26|3|25||U|38|UAL8
+Ankit Dabas|SAR|IND|30|60|34|3|20||U|39|UAL9
+Irfan ul-Haq|PAR|IND|30|60|30|3|20||U|39|UAL9
+Jitender Pal|SAR|IND|30|60|27|3|25||U|39|UAL9
+Jonty Sidhu|SAR|IND|30|60|29|3|25||U|39|UAL9
+Pavan Shankar|SAR|IND|30|60|28|3|25||U|39|UAL9
+Rohan Rana|SAR|IND|30|60|25|3|25||U|39|UAL9
+Siddhant Bansal|SAR|IND|30|60|28|3|25||U|39|UAL9
+Sumit Sharma|PAR|IND|30|60|26|3|25||U|39|UAL9
+Ajay Kookana|SAR|IND|30|60|33|3|20||U|39|UAL9
+Shamim Hossain|MID|BAN|75|68|26|3|180|7 ODIs, 52 T20Is|C|40|BA2
+Jordan Hermann|MID|SA|75|66|25|3|100|3 ODIs, 6 T20Is|C|40|BA2
+Tim Robinson|MID|NZ|75|67|24|3|140|3 ODIs, 31 T20Is|C|40|BA2
+Bevon Jacobs|MID|NZ|200|71|24|3|180||C|40|BA2
+Daryl Mitchell|MID|NZ|200|79|35|4|350||C|40|BA2
+Pathum Nissanka|OPEN|SL|75|78|28|4|400|Released by DC|C|40|BA2
+Pavan Rathnayake|MID|SL|75|67|24|3|140|14 ODIs, 15 T20Is|C|40|BA2
+Tawhid Hridoy|MID|BAN|75|69|26|3|225|4 Tests, 58 ODIs, 67 T20Is|C|40|BA2`;
 const TRADES=[['Rishabh Pant','LSG','DC'],['Kuldeep Yadav','DC','LSG'],['Hardik Pandya','MI','PBKS'],['Arshdeep Singh','PBKS','MI'],['Liam Livingstone','SRH','CSK'],['Jack Edwards','SRH','CSK'],['Khaleel Ahmed','CSK','SRH'],['Nathan Ellis','CSK','SRH'],['T Natarajan','DC','SRH'],['Zeeshan Ansari','SRH','DC'],['Harshal Patel','SRH','GT'],['Sam Curran','RR','LSG'],['Mohammed Shami',null,'RR'],['Manimaran Siddharth',null,'RR']];
 // Retained players: Name|Skill|Age on 1 Apr 2027 (~ = birth year only, so approximate)|Country (blank = India)
 const META=`Ruturaj Gaikwad|OPEN|30|
@@ -901,7 +1138,7 @@ const P=[];
 RET.split('\n').forEach(l=>{const[t,n,r,x,f]=l.split('|');const m=MD[n];P.push({i:P.length,n,r,k:m.k,x:+x,os:f.includes('*'),tr:f.includes('T'),t:TI[t],ret:1,b:baseFor(+x),age:m.age,ae:m.ae,f:3,c:m.c})});
 const NRET=P.length;
 const SR={OPEN:'BAT',MID:'BAT',WK:'WK',PACE:'BOWL',SPIN:'BOWL',PAR:'AR',SAR:'AR'};
-POOL.split('\n').forEach(l=>{const[n,k,c,b,x,a,f,fp,note]=l.split('|');P.push({i:P.length,n,k,r:SR[k],c,b:+b,x:+x,age:+a,ae:+b<=30,f:+f,fp:+fp,note:note||'',os:c!=='IND'})});
+POOL.split('\n').forEach(l=>{const[n,k,c,b,x,a,f,fp,note,cu,sn,sc]=l.split('|');P.push({i:P.length,n,k,r:SR[k],c,b:+b,x:+x,age:+a,ae:0,f:+f,fp:+fp,note:note||'',os:c!=='IND',cu,sn:+sn,sc})});
 const SK={OPEN:'Top-order batter',MID:'Middle-order batter',WK:'Wicketkeeper',PACE:'Fast bowler',SPIN:'Spinner',PAR:'Pace all-rounder',SAR:'Spin all-rounder'};
 const FORM=['','Poor','Patchy','Steady','In form','Red hot'];
 // What each squad is short of, judged from its retained players and its releases. key: [count, priority 1-3]
@@ -932,14 +1169,11 @@ let S=null,pick=-1,paused=false,aiAt=0,stampOn=false,view=0;
 const retOf=t=>P.filter(p=>p.ret&&p.t===t);
 const kept=e=>e.r!==undefined?!!e.r:!!(P[e.i].ret&&!e.pr);
 
+const SETNAME={BA:'Capped batters',AL:'Capped all-rounders',WK:'Capped wicketkeepers',FA:'Capped fast bowlers',SP:'Capped spinners',UBA:'Uncapped batters',UAL:'Uncapped all-rounders',UWK:'Uncapped wicketkeepers',UFA:'Uncapped fast bowlers',USP:'Uncapped spinners'};
+// Official mode follows the official auction list: sets 1 to 40 in order, players in list order inside each set
 function sets(){
-  const pool=P.slice(NRET);
-  const grp=[['₹2 Cr base',pool.filter(p=>p.b>=200)]];
-  const cap=pool.filter(p=>p.b>30&&p.b<200);
-  [['Batters','BAT'],['Wicketkeepers','WK'],['All-rounders','AR'],['Bowlers','BOWL']].forEach(([n,r])=>grp.push([n,cap.filter(p=>p.r===r)]));
-  grp.push(['Uncapped',pool.filter(p=>p.b<=30)]);
   const order=[],setOf={};
-  grp.forEach(([n,a])=>{a.slice().sort(()=>Math.random()-.5).forEach(p=>{order.push(p.i);setOf[p.i]=n})});
+  P.slice(NRET).slice().sort((a,b)=>a.sn-b.sn||a.i-b.i).forEach(p=>{order.push(p.i);setOf[p.i]='Set '+p.sn+' · '+SETNAME[p.sc.replace(/\d+$/,'')]+' ('+p.sc+')'});
   return{order,setOf};
 }
 function newGame(team){
@@ -1193,7 +1427,7 @@ function render(){
   $('setLbl').textContent=S.setOf[p.i];$('lotLbl').textContent=(S.lot+1)+' of '+S.order.length;
   $('lotno').textContent='Lot '+(S.lot+1)+' · '+S.setOf[p.i]+' set';
   $('pname').textContent=p.n;
-  $('ptags').innerHTML=`<span class="tag">${SK[p.k]}</span><span class="tag${p.os?' os':''}">${p.os?'Overseas · ':''}${p.c}</span>${p.b<=30&&!p.ret?'<span class="tag">Uncapped</span>':''}`;
+  $('ptags').innerHTML=`<span class="tag">${SK[p.k]}</span><span class="tag${p.os?' os':''}">${p.os?'Overseas · ':''}${p.c}</span>${p.cu==='U'?'<span class="tag">Uncapped</span>':p.cu==='A'?'<span class="tag">Associate</span>':p.cu==='C'?'<span class="tag">Capped</span>':''}`;
   {const nb=TEAMS.map((T,t)=>t).filter(t=>{const k=bestNeed(t,p).key;return k&&k.split('_')[0]===p.k&&canBid(t,p.b)});
   $('pinfo').innerHTML=`<div><span class="muted">Age</span> <b>${p.ae?'~':''}${p.age}</b> <span class="muted">Form</span> <b>${FORM[p.f]}</b> <span class="muted">Expected</span> <b class="${p.fp<p.b?'unsold':''}">${estimate(p)}</b></div>${p.note?`<div class="note">${esc(p.note)}</div>`:''}<div class="nb"><span class="muted">Teams short of this kind of player:</span> ${nb.length?nb.map(chip).join(' '):'<span class="muted">none</span>'}</div>`}
   $('prb').style.width=((p.x-60)/40*100)+'%';$('pr').textContent=p.x;
