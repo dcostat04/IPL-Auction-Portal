@@ -1139,6 +1139,97 @@ RET.split('\n').forEach(l=>{const[t,n,r,x,f]=l.split('|');const m=MD[n];P.push({
 const NRET=P.length;
 const SR={OPEN:'BAT',MID:'BAT',WK:'WK',PACE:'BOWL',SPIN:'BOWL',PAR:'AR',SAR:'AR'};
 POOL.split('\n').forEach(l=>{const[n,k,c,b,x,a,f,fp,note,cu,sn,sc]=l.split('|');P.push({i:P.length,n,k,r:SR[k],c,b:+b,x:+x,age:+a,ae:0,f:+f,fp:+fp,note:note||'',os:c!=='IND',cu,sn:+sn,sc})});
+// Result of the real 16 Dec 2026 auction: Name|Buyer|Price (lakh). It is a price reference only: every game rolls its own market from it (see rollMarket) and never replays it exactly.
+const REAL=`Matheesha Pathirana|MI|2800
+Sonny Baker|DC|2400
+Siddharth Joon|LSG|1975
+Bailapudi Yeswanth|SRH|1525
+Nahid Rana|RR|1500
+Ben Stokes|KKR|1400
+Dan Lawrence|KKR|900
+James Coles|RR|720
+Uday Saharan|LSG|640
+Nehal Wadhera|KKR|600
+Trent Boult|PBKS|520
+Samant Jakhar|CSK|520
+Paul Walter|DC|520
+Mahli Beardman|DC|440
+Deepak Chahar|LSG|400
+Shai Hope|SRH|380
+Akash Deep|PBKS|320
+Tushar Deshpande|CSK|320
+Avesh Khan|CSK|320
+Anrich Nortje|GT|320
+Ravi Singh|SRH|320
+Abishek Porel|SRH|300
+Vikalp Tiwari|RR|260
+Tom Curran|RCB|200
+Shimron Hetmyer|SRH|200
+Spencer Johnson|LSG|200
+Rachin Ravindra|SRH|200
+Nathan Smith|CSK|200
+Shahrukh Khan|RCB|160
+Richard Gleeson|PBKS|150
+Dushmantha Chameera|LSG|100
+Nikhil Chaudhary|PBKS|100
+Sukhdeep Singh Bajwa|DC|100
+Jaydev Unadkat|DC|100
+Tejasvi Dahiya|PBKS|80
+Shamar Joseph|KKR|75
+Rahul Tripathi|KKR|75
+Kartik Chadha|PBKS|65
+Nitish Rana|CSK|50
+JJ Basson|RR|30
+Krish Bhagat|MI|30
+Ashwin Hebbar|DC|30
+Kodimela Himateja|RR|30
+Divyansh Joshi|MI|30
+Daksh Kamra|CSK|30
+Aman Khan|PBKS|30
+Md Kounain Quraishi|GT|30
+Manvanth Kumar|RCB|30
+Pratyush Kumar|RCB|30
+Rahul Kumar|MI|30
+Raj Limbani|LSG|30
+Pukhraj Mann|RR|30
+Sahil Parakh|DC|30
+Sairaj Patil|KKR|30
+SDNV Prasad|MI|30
+Rohan Rana|LSG|30
+Yash Rathod|GT|30
+Badal Rawat|RCB|30
+Vivek Shelar|DC|30
+Abhilash Shetty|SRH|30
+Emanjot Singh Chahal|LSG|30
+Aryaman Singh|DC|30
+Navpreet Singh|MI|30
+Yudhvir Singh|KKR|30
+Jhathavedh Subramanyan|MI|30
+Onkar Tarmale|KKR|30
+Prashant Veer|CSK|30
+Kartik Yadav|MI|30`;
+const RP={};REAL.split('\n').forEach(l=>{const[n,t,pr]=l.split('|');RP[n]={t:TI[t],pr:+pr}});
+P.slice(NRET).forEach(p=>{const r=RP[p.n];if(r){p.rp=r.pr;p.rt=r.t}});
+const gauss=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())};
+const pickN=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
+// A fresh market for each game, built around the real prices: sold players get the real price +/- noise, most
+// unsold players stay below base, a few uncapped players are hyped far above base (as Joon and Yeswanth were),
+// and each team has a soft preference for the player it really bought. fp = expected price in lakh.
+function rollMarket(){
+  const fp={},aff={},pool=P.slice(NRET);
+  pool.forEach(p=>{
+    if(p.rp){
+      const big=p.rp>=500,base=p.rp<=p.b*1.1;
+      fp[p.i]=Math.round((base?p.b*(0.9+Math.random()*0.16):p.rp*Math.exp(gauss()*(big?0.35:0.28)))/5)*5;
+      if(Math.random()<0.65)aff[p.i]=p.rt;
+    }else fp[p.i]=Math.round(p.b*(0.5+Math.random()*0.45)/5)*5;
+  });
+  const un=pool.filter(p=>!p.rp);
+  pickN(un.filter(p=>p.cu==='U'&&p.age<=28&&p.os===false),Math.round(2+Math.random()*3)).forEach(p=>{fp[p.i]=Math.round((150+Math.random()*450)/5)*5});
+  pickN(un.filter(p=>p.cu==='C'&&p.x>=66),Math.round(2+Math.random()*2)).forEach(p=>{fp[p.i]=Math.round(p.b*(1+Math.random()*0.7)/5)*5});
+  return{fp,aff};
+}
+const applyMk=()=>{if(S&&S.mk)for(const i in S.mk.fp)P[i].fp=S.mk.fp[i]};
 const SK={OPEN:'Top-order batter',MID:'Middle-order batter',WK:'Wicketkeeper',PACE:'Fast bowler',SPIN:'Spinner',PAR:'Pace all-rounder',SAR:'Spin all-rounder'};
 const FORM=['','Poor','Patchy','Steady','In form','Red hot'];
 // What each squad is short of, judged from its retained players and its releases. key: [count, priority 1-3]
@@ -1178,7 +1269,7 @@ function sets(){
 }
 function newGame(team){
   const{order,setOf}=sets();
-  S={v:3,team,purse0:TEAMS.map(t=>t.m),purse:TEAMS.map(t=>t.m),sq:TEAMS.map((_,t)=>retOf(t).map(p=>({i:p.i,pr:0}))),order,setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:TEAMS.map(T=>JSON.parse(JSON.stringify(NEEDS[T.c])))};
+  S={v:3,team,purse0:TEAMS.map(t=>t.m),purse:TEAMS.map(t=>t.m),sq:TEAMS.map((_,t)=>retOf(t).map(p=>({i:p.i,pr:0}))),order,setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:TEAMS.map(T=>JSON.parse(JSON.stringify(NEEDS[T.c]))),mk:rollMarket()};applyMk();
   S.xi0=TEAMS.map((_,t)=>xi(t).sc);
   view=team;startLot();
 }
@@ -1255,6 +1346,9 @@ function value(t){
   if(competitors>=4)v*=1.15;
   else if(competitors>=2)v*=1.05;
 
+  // --- team preference: each team leans towards the player it really bought on the day (set per game, never for every player) ---
+  if(S.mk&&S.mk.aff[p.i]===t)v*=1.15;
+
   // --- overseas slot scarcity ---
   if(p.os){
     if(osLeft<=2)v*=0.75;   // very few OS slots, be careful
@@ -1278,15 +1372,18 @@ function value(t){
   if(roleCount>=roleIdeal)v*=0.5;
   else if(roleCount>=roleIdeal-1)v*=0.8;
 
+  // --- market anchor: this game's expected price (built from the real 16 Dec 2026 prices) pulls the bid towards it ---
+  if(S.mk&&S.mk.fp[p.i]!==undefined){const anchor=p.fp*(key?1.2:0.85);v=Math.pow(Math.max(1,v),0.35)*Math.pow(Math.max(1,anchor),0.65);if(p.fp<=p.b*1.3)v=Math.min(v,p.fp*1.05)}
+
   // --- hard caps ---
   const reservePurse=reserve(c)+30*Math.max(0,openNeeds-1);
   v=Math.min(v,S.purse[t]-reservePurse);  // keep enough for remaining minimum squad
-  v=Math.min(v,S.purse[t]*0.55,3000);     // never more than 55% of purse (or 30 Cr) on one player
+  v=Math.min(v,S.purse[t]*(S.mk&&p.fp>=1200?0.9:0.55),3000);     // never more than 55% of purse (90% for a ₹12 Cr+ star) or 30 Cr on one player
   if(urgentNeeds>=2&&!key)v=Math.min(v,S.purse[t]*0.15); // save purse for urgent needs
 
   // --- accelerated round: more willing to pick up bargains ---
   if(S.round===2){
-    if(key&&p.fp>=p.b*0.5)v=Math.max(v,p.b*1.2);
+    if(key&&p.fp>=p.b*(S.mk?0.85:0.5))v=Math.max(v,p.b*1.2);
     // teams with lots of purse left become aggressive for any decent player
     if(S.purse[t]>800&&slotsLeft>5&&p.x>=70)v=Math.max(v,p.b*1.5);
   }
@@ -1297,6 +1394,8 @@ function value(t){
   v=Math.min(v,S.dyn?2500+Math.round(hash(t,p.i+S.seed%89)*500):3000);
   // empty squads: after a big buy, the next star has to fit the money left per open slot
   if(S.dyn)v=Math.min(v,S.purse[t]/Math.max(1,18-c.n)*4.2);
+  // accelerated round in the real-price market: teams with open slots top up at base price
+  if(S.round===2&&S.mk&&c.n<25&&p.x>=60&&!(p.os&&c.os>=8))v=Math.max(v,Math.min(p.b,S.purse[t]-reserve(c)));
   // a squad below the minimum 18 must fill up in the accelerated round with whoever it can afford
   if(S.round===2&&c.n<18&&p.x>=60)v=Math.max(v,Math.min(p.b+inc(p.b)*2,S.purse[t]-reserve(c)));
 
@@ -1345,7 +1444,7 @@ function startLot(){
 }
 // How much money is left versus how much the remaining (wanted) players are worth
 function market(){
-  const tgt=S.tgt=S.round===2?24:22;
+  const tgt=S.tgt=S.round===2?(S.mk?25:24):22;
   let demand=0,cash=0;
   TEAMS.forEach((_,t)=>{const c=cnt(t),need=Math.max(0,Math.min(25,tgt)-c.n);if(need>0){demand+=need;cash+=Math.max(0,S.purse[t]-reserve(c))}});
   const rem=S.order.slice(S.lot).concat(S.round===1&&S.acc?S.unsold:[]).map(i=>P[i]).filter(q=>q.fp).sort((a,b)=>b.fp-a.fp);
@@ -1504,7 +1603,7 @@ function newGameFresh(team){
   const FULL=12000;
   P.forEach(fillP);
   const{order,setOf}=marqueeSets(P.slice());
-  S={v:3,team,dyn:1,purse0:TEAMS.map(()=>FULL),purse:TEAMS.map(()=>FULL),sq:TEAMS.map(()=>[]),order,setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:[]};
+  S={v:3,team,dyn:1,purse0:TEAMS.map(()=>FULL),purse:TEAMS.map(()=>FULL),sq:TEAMS.map(()=>[]),order,setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:[],mk:rollMarket()};applyMk();
   S.needs=TEAMS.map((_,t)=>calcNeeds(t));
   S.xi0=TEAMS.map(()=>40);
   view=team;startLot();
@@ -1559,7 +1658,7 @@ window.claude?.hot?.snapshot?.(()=>({S,view}));
 function restore(sv,pause){
   if(!sv||sv.v!==3)return false;
   S=sv;view=S.team;pick=S.team;
-  S.order.concat(S.unsold||[]).forEach(i=>{if(P[i])fillP(P[i])});
+  S.order.concat(S.unsold||[]).forEach(i=>{if(P[i])fillP(P[i])});applyMk();
   if(!S.done&&S.cur){S.cur.clock=S.clk+1.5;delete S.cur.hd;aiAt=performance.now()+1500;if(pause)paused=true}
   return true;
 }
@@ -1613,7 +1712,7 @@ window._auctionAPI={
         purses[t]-=costs[idx]||0;
       });
     });
-    S={v:3,team:pick,dyn:1,purse0:purses.slice(),purse:purses,sq:squads,order:order,setOf:setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:[]};
+    S={v:3,team:pick,dyn:1,purse0:purses.slice(),purse:purses,sq:squads,order:order,setOf:setOf,lot:0,round:1,unsold:[],acc:$('optAcc').value==='1',clk:+$('optClock').value,log:[],done:false,seed:Math.floor(Math.random()*1e6),cur:null,needs:[],mk:rollMarket()};applyMk();
     S.needs=TEAMS.map(function(_,t){return calcNeeds(t)});
     S.xi0=TEAMS.map(function(_,t){return xi(t).sc});
     view=pick;startLot();show();
